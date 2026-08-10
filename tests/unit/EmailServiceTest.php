@@ -70,12 +70,33 @@ final class EmailServiceTest extends CIUnitTestCase
             @unlink($pdfPath);
         }
     }
+
+    public function testInternalUserCredentialsContainAccessDataAndLinks(): void
+    {
+        $service = new FakeEmailService();
+
+        $sent = $service->sendInternalUserCredentials(
+            'nuevo.admin@example.com',
+            'Nuevo Admin',
+            'superadmin',
+            'Temporal2026*'
+        );
+
+        $this->assertTrue($sent);
+        $this->assertCount(1, $service->deliveries);
+        $this->assertSame('nuevo.admin@example.com', $service->deliveries[0]['to']);
+        $this->assertSame('Credenciales de acceso - Censo APP', $service->deliveries[0]['subject']);
+        $this->assertStringContainsString('Nuevo Admin', $service->deliveries[0]['html']);
+        $this->assertStringContainsString('Temporal2026*', $service->deliveries[0]['html']);
+        $this->assertStringContainsString('superadmin', $service->deliveries[0]['html']);
+        $this->assertStringContainsString(base_url('login'), $service->deliveries[0]['html']);
+    }
 }
 
 class FakeEmailService extends EmailService
 {
     /**
-     * @var array<int, array{to: string, subject: string, attachment: string|null}>
+     * @var array<int, array{to: string, subject: string, html: string, attachment: string|null}>
      */
     public array $deliveries = [];
 
@@ -86,6 +107,7 @@ class FakeEmailService extends EmailService
         $this->deliveries[] = [
             'to'         => $toEmail,
             'subject'    => $subject,
+            'html'       => $htmlContent,
             'attachment' => $attachment,
         ];
 

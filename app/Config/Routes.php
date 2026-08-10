@@ -168,3 +168,14 @@ $routes->group('admin', ['filter' => 'role:superadmin,admin'], static function (
     $routes->post('clientes/(:num)/logo/delete', 'Admin\ClientesController::removeLogo/$1');
     $routes->post('clientes/(:num)/delete', 'Admin\ClientesController::delete/$1');
 });
+
+// Usuarios internos del proveedor. Solo un superadmin puede administrar
+// cuentas con acceso global al aplicativo.
+$routes->group('admin', ['filter' => 'role:superadmin'], static function ($routes) {
+    $routes->get('usuarios', 'Admin\UsuariosController::index');
+    $routes->get('usuarios/new', 'Admin\UsuariosController::new');
+    $routes->post('usuarios', 'Admin\UsuariosController::create');
+    $routes->get('usuarios/(:num)/edit', 'Admin\UsuariosController::edit/$1');
+    $routes->post('usuarios/(:num)', 'Admin\UsuariosController::update/$1');
+    $routes->post('usuarios/(:num)/delete', 'Admin\UsuariosController::delete/$1');
+});

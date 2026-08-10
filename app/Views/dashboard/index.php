@@ -49,6 +49,12 @@
                         <strong>Clientes</strong>
                         <span>Crear conjuntos, editar branding y preparar la configuracion del inmueble.</span>
                     </a>
+                    <?php if (($rol ?? '') === 'superadmin'): ?>
+                    <a class="module" href="<?= base_url('admin/usuarios') ?>">
+                        <strong>Usuarios internos</strong>
+                        <span>Crear y administrar superadministradores y administradores del aplicativo.</span>
+                    </a>
+                    <?php endif; ?>
                 </div>
             <?php elseif (in_array($rol ?? '', ['cliente', 'consejo', 'comite'], true)): ?>
                 <div class="modules">

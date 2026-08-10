@@ -131,6 +131,21 @@ class EmailService
         return $this->sendViaSendGrid($toEmail, 'Restablecer contrasena - Censo APP', $html);
     }
 
+    /** Credenciales iniciales para un usuario interno creado por un superadmin. */
+    public function sendInternalUserCredentials(string $toEmail, string $nombre, string $role, string $temporaryPassword): bool
+    {
+        $html = view('emails/internal_user_credentials', [
+            'nombre'            => $nombre,
+            'email'             => $toEmail,
+            'role'              => $role,
+            'temporaryPassword' => $temporaryPassword,
+            'loginLink'         => base_url('login'),
+            'forgotLink'        => base_url('forgot'),
+        ]);
+
+        return $this->sendViaSendGrid($toEmail, 'Credenciales de acceso - Censo APP', $html);
+    }
+
     /** Email de prueba para verificar configuracion. */
     public function sendTestEmail(string $toEmail): bool
     {
