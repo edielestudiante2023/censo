@@ -128,6 +128,10 @@
                             <input id="prefijo_torre" name="prefijo_torre" value="<?= esc(old('prefijo_torre', 'Torre')) ?>" maxlength="60" required>
                         </div>
                         <div>
+                            <label for="piso_inicial">Piso inicial</label>
+                            <input type="number" id="piso_inicial" name="piso_inicial" value="<?= esc(old('piso_inicial', '1')) ?>" min="1" max="200" required>
+                        </div>
+                        <div>
                             <label for="pisos">Pisos</label>
                             <input type="number" id="pisos" name="pisos" value="<?= esc(old('pisos', '5')) ?>" min="1" max="200" required>
                         </div>
@@ -148,7 +152,7 @@
                             <input type="number" id="apto_desde" name="apto_desde" value="<?= esc(old('apto_desde', '1')) ?>" min="1" required>
                         </div>
                     </div>
-                    <div class="hint">Ejemplo: 5 pisos y 4 aptos por piso genera 101, 102, 103, 104 ... 504. Las torres existentes se reutilizan.</div>
+                    <div class="hint">El identificador se arma como <strong>{piso}{apto}</strong>. Ejemplo Senderos del Laurel: piso inicial <strong>3</strong>, <strong>8</strong> pisos y <strong>8</strong> aptos por piso genera 301, 302 ... 308, 401 ... 1008. Deja piso inicial en 1 para edificios que arrancan en el primer piso. Las torres existentes se reutilizan.</div>
                     <div class="actions">
                         <button class="btn btn-primary" type="submit">Generar apartamentos</button>
                     </div>
@@ -182,36 +186,76 @@
                 <?php if (empty($inmuebles)): ?>
                     <div class="empty">No hay inmuebles creados.</div>
                 <?php else: ?>
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Tipo</th>
-                                <th>Torre</th>
-                                <th>Identificador</th>
-                                <th>Piso</th>
-                                <th>Creado</th>
-                                <th>Acciones</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php foreach ($inmuebles as $inmueble): ?>
+                    <form method="post" action="<?= base_url('admin/clientes/' . $cliente['id'] . '/config/inmuebles/eliminar') ?>" id="bulk-inmuebles-form" onsubmit="return confirm('Eliminar definitivamente los inmuebles seleccionados? Esta accion no se puede deshacer.');">
+                        <?= csrf_field() ?>
+                        <div class="actions" style="margin-bottom:12px; display:flex; align-items:center; gap:12px;">
+                            <button class="btn btn-danger" type="submit">Eliminar seleccionados</button>
+                            <span class="muted" id="bulk-count">0 seleccionados</span>
+                        </div>
+                        <table>
+                            <thead>
                                 <tr>
-                                    <td data-label="Tipo"><?= esc($inmueble['tipo']) ?></td>
-                                    <td data-label="Torre"><?= esc($inmueble['torre_nombre'] ?? 'N/A') ?></td>
-                                    <td data-label="Identificador"><strong><?= esc($inmueble['identificador']) ?></strong></td>
-                                    <td data-label="Piso"><?= esc($inmueble['piso'] ?? 'N/A') ?></td>
-                                    <td data-label="Creado"><?= esc($inmueble['created_at'] ?? '') ?></td>
-                                    <td data-label="Acciones">
-                                        <form method="post" action="<?= base_url('admin/clientes/' . $cliente['id'] . '/config/inmuebles/' . $inmueble['id'] . '/delete') ?>" onsubmit="return confirm('Archivar este inmueble?');">
-                                            <?= csrf_field() ?>
-                                            <button class="btn btn-danger" type="submit">Archivar</button>
-                                        </form>
-                                    </td>
+                                    <th style="width:36px;"><input type="checkbox" id="check-all" title="Seleccionar todos"></th>
+                                    <th>Tipo</th>
+                                    <th>Torre</th>
+                                    <th>Identificador</th>
+                                    <th>Piso</th>
+                                    <th>Creado</th>
                                 </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                    </table>
-                    <p style="margin-top:12px;">Se muestran maximo 200 inmuebles para mantener esta pantalla liviana.</p>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($inmuebles as $inmueble): ?>
+                                    <tr>
+                                        <td data-label="Sel"><input type="checkbox" class="row-check" name="ids[]" value="<?= (int) $inmueble['id'] ?>"></td>
+                                        <td data-label="Tipo"><?= esc($inmueble['tipo']) ?></td>
+                                        <td data-label="Torre"><?= esc($inmueble['torre_nombre'] ?? 'N/A') ?></td>
+                                        <td data-label="Identificador"><strong><?= esc($inmueble['identificador']) ?></strong></td>
+                                        <td data-label="Piso"><?= esc($inmueble['piso'] ?? 'N/A') ?></td>
+                                        <td data-label="Creado"><?= esc($inmueble['created_at'] ?? '') ?></td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </form>
+                    <p style="margin-top:12px;">Se muestran maximo 200 inmuebles para mantener esta pantalla liviana. El borrado por tipo de abajo aplica a todos, incluidos los no listados.</p>
+
+                    <div class="danger-zone" style="margin-top:16px; border-top:1px solid #e5e7eb; padding-top:12px;">
+                        <h4>Eliminar una generacion completa</h4>
+                        <p class="muted">Borra definitivamente TODOS los inmuebles del tipo indicado. No elimina los que ya tengan censos o consentimientos asociados.</p>
+                        <div class="actions" style="display:flex; gap:12px; flex-wrap:wrap;">
+                            <form method="post" action="<?= base_url('admin/clientes/' . $cliente['id'] . '/config/inmuebles/eliminar-todos') ?>" onsubmit="return confirm('Eliminar TODOS los apartamentos del cliente? Esta accion no se puede deshacer.');">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="tipo" value="apartamento">
+                                <button class="btn btn-danger" type="submit">Eliminar todos los apartamentos</button>
+                            </form>
+                            <form method="post" action="<?= base_url('admin/clientes/' . $cliente['id'] . '/config/inmuebles/eliminar-todos') ?>" onsubmit="return confirm('Eliminar TODAS las casas del cliente? Esta accion no se puede deshacer.');">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="tipo" value="casa">
+                                <button class="btn btn-danger" type="submit">Eliminar todas las casas</button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <script>
+                    (function () {
+                        var checkAll = document.getElementById('check-all');
+                        var rows = Array.prototype.slice.call(document.querySelectorAll('.row-check'));
+                        var count = document.getElementById('bulk-count');
+                        function refresh() {
+                            var n = rows.filter(function (c) { return c.checked; }).length;
+                            if (count) { count.textContent = n + ' seleccionados'; }
+                            if (checkAll) { checkAll.checked = n > 0 && n === rows.length; }
+                        }
+                        if (checkAll) {
+                            checkAll.addEventListener('change', function () {
+                                rows.forEach(function (c) { c.checked = checkAll.checked; });
+                                refresh();
+                            });
+                        }
+                        rows.forEach(function (c) { c.addEventListener('change', refresh); });
+                        refresh();
+                    })();
+                    </script>
                 <?php endif; ?>
             </div>
         </section>

@@ -155,6 +155,8 @@ $routes->group('admin', ['filter' => 'role:superadmin,admin'], static function (
     $routes->post('clientes/(:num)/config/generar-casas', 'Admin\ClienteConfiguracionController::generateCasas/$1');
     $routes->post('clientes/(:num)/config/generar-apartamentos', 'Admin\ClienteConfiguracionController::generateApartamentos/$1');
     $routes->post('clientes/(:num)/config/inmuebles/(:num)/delete', 'Admin\ClienteConfiguracionController::deleteInmueble/$1/$2');
+    $routes->post('clientes/(:num)/config/inmuebles/eliminar', 'Admin\ClienteConfiguracionController::bulkDeleteInmuebles/$1');
+    $routes->post('clientes/(:num)/config/inmuebles/eliminar-todos', 'Admin\ClienteConfiguracionController::deleteAllInmuebles/$1');
     $routes->get('clientes/(:num)/usuarios', 'Admin\ClienteUsuariosController::index/$1');
     $routes->get('clientes/(:num)/usuarios/new', 'Admin\ClienteUsuariosController::new/$1');
     $routes->post('clientes/(:num)/usuarios', 'Admin\ClienteUsuariosController::create/$1');

@@ -3,6 +3,7 @@
 namespace App\Controllers\Admin;
 
 use App\Controllers\BaseController;
+use App\Libraries\ApartmentGenerator;
 use App\Models\ClienteModel;
 use App\Models\InmuebleModel;
 use App\Models\TorreModel;
@@ -176,12 +177,13 @@ class ClienteConfiguracionController extends BaseController
         $pisos         = (int) $this->request->getPost('pisos');
         $aptosPorPiso  = (int) $this->request->getPost('aptos_por_piso');
         $aptoDesde     = (int) $this->request->getPost('apto_desde');
+        $pisoInicial   = (int) ($this->request->getPost('piso_inicial') ?: 1);
         $prefijoTorre  = trim((string) $this->request->getPost('prefijo_torre')) ?: 'Torre';
         $torreCount    = $torreHasta - $torreDesde + 1;
         $total         = $torreCount * $pisos * $aptosPorPiso;
 
-        if ($torreDesde < 1 || $torreHasta < $torreDesde || $pisos < 1 || $pisos > 200 || $aptosPorPiso < 1 || $aptosPorPiso > 200 || $aptoDesde < 1) {
-            return redirect()->back()->withInput()->with('error', 'Revisa torres, pisos, apartamentos por piso y apartamento inicial.');
+        if ($torreDesde < 1 || $torreHasta < $torreDesde || $pisos < 1 || $pisos > 200 || $aptosPorPiso < 1 || $aptosPorPiso > 200 || $aptoDesde < 1 || $pisoInicial < 1 || $pisoInicial > 200) {
+            return redirect()->back()->withInput()->with('error', 'Revisa torres, piso inicial, pisos, apartamentos por piso y apartamento inicial.');
         }
 
         if ($total > self::MAX_GENERATE) {
@@ -193,7 +195,6 @@ class ClienteConfiguracionController extends BaseController
         $created       = 0;
         $skipped       = 0;
         $torresCreated = 0;
-        $digits        = max(2, strlen((string) ($aptoDesde + $aptosPorPiso - 1)));
 
         $db->transStart();
 
@@ -205,25 +206,20 @@ class ClienteConfiguracionController extends BaseController
                 $torresCreated++;
             }
 
-            for ($piso = 1; $piso <= $pisos; $piso++) {
-                for ($offset = 0; $offset < $aptosPorPiso; $offset++) {
-                    $aptoNumber    = $aptoDesde + $offset;
-                    $identificador = $piso . str_pad((string) $aptoNumber, $digits, '0', STR_PAD_LEFT);
-
-                    if ($this->apartamentoExists($clienteId, (int) $torre['id'], $identificador)) {
-                        $skipped++;
-                        continue;
-                    }
-
-                    $inmuebleModel->insert([
-                        'cliente_id'    => $clienteId,
-                        'torre_id'      => (int) $torre['id'],
-                        'tipo'          => 'apartamento',
-                        'identificador' => $identificador,
-                        'piso'          => $piso,
-                    ]);
-                    $created++;
+            foreach (ApartmentGenerator::plan($pisoInicial, $pisos, $aptosPorPiso, $aptoDesde) as $unit) {
+                if ($this->apartamentoExists($clienteId, (int) $torre['id'], $unit['identificador'])) {
+                    $skipped++;
+                    continue;
                 }
+
+                $inmuebleModel->insert([
+                    'cliente_id'    => $clienteId,
+                    'torre_id'      => (int) $torre['id'],
+                    'tipo'          => 'apartamento',
+                    'identificador' => $unit['identificador'],
+                    'piso'          => $unit['piso'],
+                ]);
+                $created++;
             }
         }
 
@@ -246,6 +242,110 @@ class ClienteConfiguracionController extends BaseController
         (new InmuebleModel())->delete($inmuebleId);
 
         return redirect()->back()->with('success', 'Inmueble archivado correctamente.');
+    }
+
+    /**
+     * Borra definitivamente los inmuebles seleccionados (checkboxes). Util para
+     * limpiar una generacion equivocada y poder regenerar los mismos numeros.
+     * Protege: nunca borra un inmueble con censos o consentimientos asociados.
+     */
+    public function bulkDeleteInmuebles(int $clienteId)
+    {
+        $cliente = $this->findCliente($clienteId);
+        if (! $cliente) {
+            return redirect()->to('/admin/clientes')->with('error', 'Cliente no encontrado.');
+        }
+
+        $ids = $this->request->getPost('ids');
+        if (! is_array($ids) || $ids === []) {
+            return redirect()->back()->with('error', 'Selecciona al menos un inmueble para eliminar.');
+        }
+        $ids = array_values(array_filter(array_map('intval', $ids), static fn (int $id): bool => $id > 0));
+
+        $result = $this->purgeInmuebles($clienteId, $ids);
+
+        return redirect()->back()->with('success', $this->purgeMessage($result));
+    }
+
+    /**
+     * Borra definitivamente todos los inmuebles de un tipo (apartamentos o casas)
+     * del cliente, incluso mas alla de los 200 que muestra la pantalla. Aplica la
+     * misma proteccion de inmuebles en uso.
+     */
+    public function deleteAllInmuebles(int $clienteId)
+    {
+        $cliente = $this->findCliente($clienteId);
+        if (! $cliente) {
+            return redirect()->to('/admin/clientes')->with('error', 'Cliente no encontrado.');
+        }
+
+        $tipo = (string) $this->request->getPost('tipo');
+        if (! in_array($tipo, ['apartamento', 'casa'], true)) {
+            return redirect()->back()->with('error', 'Selecciona un tipo valido para eliminar.');
+        }
+
+        $ids = (new InmuebleModel())->forCliente($clienteId)->where('tipo', $tipo)->findColumn('id') ?? [];
+        $result = $this->purgeInmuebles($clienteId, array_map('intval', $ids));
+
+        return redirect()->back()->with('success', $this->purgeMessage($result));
+    }
+
+    /**
+     * @param list<int> $ids
+     *
+     * @return array{deleted: int, protected: int}
+     */
+    private function purgeInmuebles(int $clienteId, array $ids): array
+    {
+        $deleted   = 0;
+        $protected = 0;
+        if ($ids === []) {
+            return ['deleted' => 0, 'protected' => 0];
+        }
+
+        $db = db_connect();
+        $db->transStart();
+
+        foreach ($ids as $id) {
+            $inmueble = $db->table('inmuebles')->where('id', $id)->where('cliente_id', $clienteId)->get()->getRowArray();
+            if (! $inmueble) {
+                continue; // no existe o es de otro cliente: se ignora (aislamiento)
+            }
+            if ($this->inmuebleEnUso($id)) {
+                $protected++;
+                continue;
+            }
+            $db->table('inmuebles')->where('id', $id)->where('cliente_id', $clienteId)->delete();
+            $deleted++;
+        }
+
+        $db->transComplete();
+
+        return ['deleted' => $deleted, 'protected' => $protected];
+    }
+
+    /** Un inmueble esta en uso si tiene censos o consentimientos asociados. */
+    private function inmuebleEnUso(int $inmuebleId): bool
+    {
+        $db = db_connect();
+        foreach (['censos_poblacionales', 'censos_mascotas', 'dp_consentimientos'] as $table) {
+            if ($db->tableExists($table) && $db->table($table)->where('inmueble_id', $inmuebleId)->countAllResults() > 0) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** @param array{deleted: int, protected: int} $result */
+    private function purgeMessage(array $result): string
+    {
+        $message = "Inmuebles eliminados: {$result['deleted']}.";
+        if ($result['protected'] > 0) {
+            $message .= " Protegidos por tener censos o consentimientos asociados (no eliminados): {$result['protected']}.";
+        }
+
+        return $message;
     }
 
     private function findCliente(int $clienteId): ?array
