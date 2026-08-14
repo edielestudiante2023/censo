@@ -186,6 +186,13 @@ class ClienteConfiguracionController extends BaseController
             return redirect()->back()->withInput()->with('error', 'Revisa torres, piso inicial, pisos, apartamentos por piso y apartamento inicial.');
         }
 
+        // Freno al error mas comun: escribir el identificador completo (301) en "Apto inicial",
+        // que es solo el numero del apto dentro del piso. Con piso inicial 3 + apto 301 saldrian
+        // identificadores como 3301. El apto por piso rara vez pasa de dos digitos.
+        if ($aptoDesde >= 100) {
+            return redirect()->back()->withInput()->with('error', "El 'Apto inicial' es el numero del apartamento dentro del piso (por ejemplo 1), no el identificador completo. Para que el primero sea 301 usa Piso inicial 3 y Apto inicial 1.");
+        }
+
         if ($total > self::MAX_GENERATE) {
             return redirect()->back()->withInput()->with('error', 'La generacion supera el maximo de ' . self::MAX_GENERATE . ' inmuebles por ejecucion.');
         }

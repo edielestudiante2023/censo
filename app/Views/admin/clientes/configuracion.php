@@ -170,11 +170,51 @@
                             <small class="muted" style="display:block; margin-top:4px;">Ej: 1 &rarr; 301, 302, 303...</small>
                         </div>
                     </div>
+                    <div id="apto-preview" class="hint" style="border-left:3px solid #3b82f6; padding-left:10px;">Completa los campos para ver la vista previa.</div>
                     <div class="hint">El identificador se arma como <strong>{piso}{apto}</strong>. Ejemplo Senderos del Laurel: piso inicial <strong>3</strong>, <strong>8</strong> pisos y <strong>8</strong> aptos por piso genera 301, 302 ... 308, 401 ... 1008. Deja piso inicial en 1 para edificios que arrancan en el primer piso. Las torres existentes se reutilizan.</div>
                     <div class="actions">
                         <button class="btn btn-primary" type="submit">Generar apartamentos</button>
                     </div>
                 </form>
+                <script>
+                (function () {
+                    var ids = ['piso_inicial', 'pisos', 'torre_desde', 'torre_hasta', 'aptos_por_piso', 'apto_desde'];
+                    var el = {};
+                    ids.forEach(function (k) { el[k] = document.getElementById(k); });
+                    var box = document.getElementById('apto-preview');
+                    if (! box || ids.some(function (k) { return ! el[k]; })) { return; }
+                    function n(k) { return parseInt(el[k].value, 10); }
+                    function pad(v, d) { v = '' + v; while (v.length < d) { v = '0' + v; } return v; }
+                    function refresh() {
+                        var pi = n('piso_inicial'), np = n('pisos'), app = n('aptos_por_piso'), ad = n('apto_desde');
+                        var td = n('torre_desde'), th = n('torre_hasta');
+                        if ([pi, np, app, ad, td, th].some(function (x) { return isNaN(x) || x < 1; }) || th < td) {
+                            box.style.borderLeftColor = '#9ca3af';
+                            box.textContent = 'Completa los campos para ver la vista previa.';
+                            return;
+                        }
+                        if (ad >= 100) {
+                            box.style.borderLeftColor = '#dc2626';
+                            box.innerHTML = '⚠ <strong>Apto inicial</strong> debe ser el numero del apto dentro del piso (ej. 1), no el identificador completo (ej. 301). Con estos valores saldrian numeros como <strong>' + pi + pad(ad, ('' + (ad + app - 1)).length) + '</strong>.';
+                            return;
+                        }
+                        var digits = Math.max(2, ('' + (ad + app - 1)).length);
+                        function id(piso, apto) { return '' + piso + pad(apto, digits); }
+                        var torres = th - td + 1;
+                        var first = id(pi, ad);
+                        var last = id(pi + np - 1, ad + app - 1);
+                        var total = np * app * torres;
+                        var ej = [];
+                        for (var a = 0; a < Math.min(app, 3); a++) { ej.push(id(pi, ad + a)); }
+                        box.style.borderLeftColor = '#3b82f6';
+                        box.innerHTML = 'Vista previa: se generaran <strong>' + total + '</strong> apartamentos (' + torres + ' torre(s) x ' + np + ' pisos x ' + app + '). '
+                            + 'Primero: <strong>' + first + '</strong> &middot; Ultimo: <strong>' + last + '</strong>. '
+                            + 'Ejemplo: ' + ej.join(', ') + ' ... ' + last + '.';
+                    }
+                    ids.forEach(function (k) { el[k].addEventListener('input', refresh); });
+                    refresh();
+                })();
+                </script>
             </div>
 
             <div class="card">
