@@ -55,9 +55,10 @@
         <section class="grid">
             <div class="card">
                 <h3>Tipo de conjunto</h3>
+                <p class="muted" style="margin:-4px 0 12px;">Define si el conjunto maneja apartamentos, casas o ambos. Solo organiza la vista; por si solo no crea inmuebles.</p>
                 <form method="post" action="<?= base_url('admin/clientes/' . $cliente['id'] . '/config/tipo') ?>">
                     <?= csrf_field() ?>
-                    <label for="tipo_conjunto">Tipo</label>
+                    <label for="tipo_conjunto" title="Apartamentos = torres con pisos. Casas = numeracion simple. Mixto = ambos.">Tipo</label>
                     <select id="tipo_conjunto" name="tipo_conjunto" required>
                         <?php foreach (['apartamentos' => 'Apartamentos', 'casas' => 'Casas', 'mixto' => 'Mixto'] as $key => $label): ?>
                             <option value="<?= esc($key) ?>" <?= $cliente['tipo_conjunto'] === $key ? 'selected' : '' ?>><?= esc($label) ?></option>
@@ -71,18 +72,22 @@
 
             <div class="card">
                 <h3>Crear torre manual</h3>
+                <p class="muted" style="margin:-4px 0 12px;">Crea <strong>solo la torre</strong> (el edificio), <strong>vacia, sin apartamentos</strong>. Normalmente <strong>no la necesitas</strong>: "Generar apartamentos" crea la torre automaticamente. Usala solo para registrar una torre con nombre especial.</p>
                 <form method="post" action="<?= base_url('admin/clientes/' . $cliente['id'] . '/config/torres') ?>">
                     <?= csrf_field() ?>
                     <div class="form-grid">
                         <div>
-                            <label for="nombre">Nombre</label>
+                            <label for="nombre" title="Nombre visible de la torre.">Nombre</label>
                             <input id="nombre" name="nombre" value="<?= esc(old('nombre')) ?>" placeholder="Torre 1" maxlength="100" required>
+                            <small class="muted" style="display:block; margin-top:4px;">Ej: Torre 1, Torre Norte.</small>
                         </div>
                         <div>
-                            <label for="num_pisos">Pisos</label>
+                            <label for="num_pisos" title="Cantidad de pisos (opcional, solo informativo).">Pisos</label>
                             <input type="number" id="num_pisos" name="num_pisos" value="<?= esc(old('num_pisos')) ?>" min="1" max="200">
+                            <small class="muted" style="display:block; margin-top:4px;">Opcional. Ej: 10.</small>
                         </div>
                     </div>
+                    <div class="hint">No agrega apartamentos: la torre queda vacia hasta que uses "Generar apartamentos".</div>
                     <div class="actions">
                         <button class="btn btn-primary" type="submit">Crear torre</button>
                     </div>
@@ -91,24 +96,29 @@
 
             <div class="card">
                 <h3>Generar casas</h3>
+                <p class="muted" style="margin:-4px 0 12px;">Crea <strong>casas numeradas en masa</strong> (no usa torres). Para conjuntos de casas.</p>
                 <form method="post" action="<?= base_url('admin/clientes/' . $cliente['id'] . '/config/generar-casas') ?>">
                     <?= csrf_field() ?>
                     <div class="form-grid">
                         <div>
-                            <label for="prefijo">Prefijo</label>
+                            <label for="prefijo" title="Texto que va antes del numero.">Prefijo</label>
                             <input id="prefijo" name="prefijo" value="<?= esc(old('prefijo', 'Casa ')) ?>" maxlength="20">
+                            <small class="muted" style="display:block; margin-top:4px;">Ej: "Casa " &rarr; Casa 1.</small>
                         </div>
                         <div>
-                            <label for="padding">Relleno</label>
+                            <label for="padding" title="Ceros a la izquierda del numero.">Relleno</label>
                             <input type="number" id="padding" name="padding" value="<?= esc(old('padding', '0')) ?>" min="0" max="10">
+                            <small class="muted" style="display:block; margin-top:4px;">Ej: 3 &rarr; Casa 001. 0 = sin ceros.</small>
                         </div>
                         <div>
-                            <label for="desde">Desde</label>
+                            <label for="desde" title="Primer numero del rango.">Desde</label>
                             <input type="number" id="desde" name="desde" value="<?= esc(old('desde', '1')) ?>" min="1" required>
+                            <small class="muted" style="display:block; margin-top:4px;">Ej: 1.</small>
                         </div>
                         <div>
-                            <label for="hasta">Hasta</label>
+                            <label for="hasta" title="Ultimo numero del rango.">Hasta</label>
                             <input type="number" id="hasta" name="hasta" value="<?= esc(old('hasta', '50')) ?>" min="1" required>
+                            <small class="muted" style="display:block; margin-top:4px;">Ej: 50.</small>
                         </div>
                     </div>
                     <div class="hint">Ejemplo: prefijo "Casa ", desde 1, hasta 50 genera Casa 1 ... Casa 50. Los existentes se omiten.</div>
@@ -120,36 +130,44 @@
 
             <div class="card">
                 <h3>Generar apartamentos</h3>
+                <p class="muted" style="margin:-4px 0 12px;">Crea los apartamentos en masa <strong>y crea la torre automaticamente</strong> si no existe. Es la opcion que usas normalmente para edificios.</p>
                 <form method="post" action="<?= base_url('admin/clientes/' . $cliente['id'] . '/config/generar-apartamentos') ?>">
                     <?= csrf_field() ?>
                     <div class="form-grid">
                         <div>
-                            <label for="prefijo_torre">Prefijo torre</label>
+                            <label for="prefijo_torre" title="Nombre base de la torre. Se le agrega el numero de torre.">Prefijo torre</label>
                             <input id="prefijo_torre" name="prefijo_torre" value="<?= esc(old('prefijo_torre', 'Torre')) ?>" maxlength="60" required>
+                            <small class="muted" style="display:block; margin-top:4px;">Ej: "Torre" &rarr; Torre 1.</small>
                         </div>
                         <div>
-                            <label for="piso_inicial">Piso inicial</label>
+                            <label for="piso_inicial" title="Piso donde EMPIEZAN los apartamentos (no la planta baja).">Piso inicial</label>
                             <input type="number" id="piso_inicial" name="piso_inicial" value="<?= esc(old('piso_inicial', '1')) ?>" min="1" max="200" required>
+                            <small class="muted" style="display:block; margin-top:4px;">Piso del primer apto. Ej: 3 si los pisos 1-2 son recepcion/parqueaderos.</small>
                         </div>
                         <div>
-                            <label for="pisos">Pisos</label>
+                            <label for="pisos" title="Cuantos pisos de apartamentos hay.">Pisos</label>
                             <input type="number" id="pisos" name="pisos" value="<?= esc(old('pisos', '5')) ?>" min="1" max="200" required>
+                            <small class="muted" style="display:block; margin-top:4px;">Cantidad de pisos. Ej: 8 &rarr; del piso 3 al 10.</small>
                         </div>
                         <div>
-                            <label for="torre_desde">Torre desde</label>
+                            <label for="torre_desde" title="Numero de la primera torre a generar.">Torre desde</label>
                             <input type="number" id="torre_desde" name="torre_desde" value="<?= esc(old('torre_desde', '1')) ?>" min="1" required>
+                            <small class="muted" style="display:block; margin-top:4px;">1 y 1 = una sola torre.</small>
                         </div>
                         <div>
-                            <label for="torre_hasta">Torre hasta</label>
+                            <label for="torre_hasta" title="Numero de la ultima torre a generar.">Torre hasta</label>
                             <input type="number" id="torre_hasta" name="torre_hasta" value="<?= esc(old('torre_hasta', '1')) ?>" min="1" required>
+                            <small class="muted" style="display:block; margin-top:4px;">Ej: 3 &rarr; genera Torre 1, 2 y 3.</small>
                         </div>
                         <div>
-                            <label for="aptos_por_piso">Aptos por piso</label>
+                            <label for="aptos_por_piso" title="Cuantos apartamentos hay en cada piso.">Aptos por piso</label>
                             <input type="number" id="aptos_por_piso" name="aptos_por_piso" value="<?= esc(old('aptos_por_piso', '4')) ?>" min="1" max="200" required>
+                            <small class="muted" style="display:block; margin-top:4px;">Ej: 8.</small>
                         </div>
                         <div>
-                            <label for="apto_desde">Apto inicial</label>
+                            <label for="apto_desde" title="Numero del primer apartamento de cada piso.">Apto inicial</label>
                             <input type="number" id="apto_desde" name="apto_desde" value="<?= esc(old('apto_desde', '1')) ?>" min="1" required>
+                            <small class="muted" style="display:block; margin-top:4px;">Ej: 1 &rarr; 301, 302, 303...</small>
                         </div>
                     </div>
                     <div class="hint">El identificador se arma como <strong>{piso}{apto}</strong>. Ejemplo Senderos del Laurel: piso inicial <strong>3</strong>, <strong>8</strong> pisos y <strong>8</strong> aptos por piso genera 301, 302 ... 308, 401 ... 1008. Deja piso inicial en 1 para edificios que arrancan en el primer piso. Las torres existentes se reutilizan.</div>
