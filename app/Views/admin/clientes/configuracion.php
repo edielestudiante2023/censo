@@ -220,6 +220,7 @@
 
             <div class="card">
                 <h3>Torres</h3>
+                <p class="muted" style="margin:-4px 0 12px;">Lista de las torres del conjunto. Se crean solas al "Generar apartamentos". <strong>Archivar</strong> quita una torre, pero solo si esta vacia (sin apartamentos).</p>
                 <?php if (empty($torres)): ?>
                     <div class="empty">No hay torres creadas.</div>
                 <?php else: ?>
@@ -228,7 +229,7 @@
                             <div class="torre-row">
                                 <div>
                                     <strong><?= esc($torre['nombre']) ?></strong>
-                                    <div class="muted"><?= esc($torre['num_pisos'] ?: 'Sin pisos definidos') ?></div>
+                                    <div class="muted"><?= $torre['num_pisos'] ? esc($torre['num_pisos']) . ' pisos' : 'Sin pisos definidos' ?></div>
                                 </div>
                                 <form method="post" action="<?= base_url('admin/clientes/' . $cliente['id'] . '/config/torres/' . $torre['id'] . '/delete') ?>" onsubmit="return confirm('Archivar esta torre?');">
                                     <?= csrf_field() ?>
