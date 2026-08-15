@@ -226,7 +226,8 @@ class ClienteConfiguracionController extends BaseController
             $torresObjetivo[] = (int) $torreDestino['id'];
         } else {
             for ($torreNumber = $torreDesde; $torreNumber <= $torreHasta; $torreNumber++) {
-                $torreName = trim($prefijoTorre . ' ' . $torreNumber);
+                // Una sola torre: el nombre es tal cual (sin numero). Varias: se numeran.
+                $torreName = $torreCount === 1 ? trim($prefijoTorre) : trim($prefijoTorre . ' ' . $torreNumber);
                 $torre     = $this->findOrCreateTorre($clienteId, $torreName, $pisos);
                 if ($torre['created']) {
                     $torresCreated++;

@@ -146,9 +146,9 @@
                             <small class="muted" style="display:block; margin-top:4px;">Elige una torre existente para generar dentro de ella (ideal si es 1 sola torre con nombre propio), o "Crear nuevas" para varias.</small>
                         </div>
                         <div class="js-nueva-torre">
-                            <label for="prefijo_torre" title="Nombre base de la torre. Se le agrega el numero de torre.">Prefijo torre</label>
+                            <label for="prefijo_torre" title="Con 1 sola torre es el nombre exacto. Con varias, se le agrega el numero.">Nombre de la torre</label>
                             <input id="prefijo_torre" name="prefijo_torre" value="<?= esc(old('prefijo_torre', 'Torre')) ?>" maxlength="60">
-                            <small class="muted" style="display:block; margin-top:4px;">Ej: "Torre" &rarr; Torre 1.</small>
+                            <small class="muted" style="display:block; margin-top:4px;">1 torre: nombre exacto (ej. "Edificio Senderos del Laurel"). Varias: se numeran (Torre 1, Torre 2).</small>
                         </div>
                         <div>
                             <label for="piso_inicial" title="Piso donde EMPIEZAN los apartamentos (no la planta baja).">Piso inicial</label>
@@ -194,6 +194,7 @@
                     ids.forEach(function (k) { el[k] = document.getElementById(k); });
                     var box = document.getElementById('apto-preview');
                     var torreSel = document.getElementById('torre_id');
+                    var prefijoEl = document.getElementById('prefijo_torre');
                     if (! box || ids.some(function (k) { return ! el[k]; })) { return; }
                     function n(k) { return parseInt(el[k].value, 10); }
                     function pad(v, d) { v = '' + v; while (v.length < d) { v = '0' + v; } return v; }
@@ -225,7 +226,15 @@
                         var first = id(pi, ad);
                         var last = id(pi + np - 1, ad + app - 1);
                         var total = np * app * torres;
-                        var destino = single ? ('la torre "' + torreSel.options[torreSel.selectedIndex].text + '"') : (torres + ' torre(s) nuevas');
+                        var prefijo = prefijoEl ? (prefijoEl.value.trim() || 'Torre') : 'Torre';
+                        var destino;
+                        if (single) {
+                            destino = 'la torre "' + torreSel.options[torreSel.selectedIndex].text + '"';
+                        } else if (torres === 1) {
+                            destino = 'la torre "' + prefijo + '"';
+                        } else {
+                            destino = torres + ' torres nuevas ("' + prefijo + ' 1" ... "' + prefijo + ' ' + torres + '")';
+                        }
                         var ej = [];
                         for (var a = 0; a < Math.min(app, 3); a++) { ej.push(id(pi, ad + a)); }
                         box.style.borderLeftColor = '#3b82f6';
@@ -235,6 +244,7 @@
                     }
                     ids.forEach(function (k) { el[k].addEventListener('input', refresh); });
                     if (torreSel) { torreSel.addEventListener('change', function () { toggleTorreFields(); refresh(); }); }
+                    if (prefijoEl) { prefijoEl.addEventListener('input', refresh); }
                     toggleTorreFields();
                     refresh();
                 })();
