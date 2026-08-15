@@ -172,6 +172,7 @@ class ClienteConfiguracionController extends BaseController
             return redirect()->to('/admin/clientes')->with('error', 'Cliente no encontrado.');
         }
 
+        $torreId       = (int) $this->request->getPost('torre_id');
         $torreDesde    = (int) $this->request->getPost('torre_desde');
         $torreHasta    = (int) $this->request->getPost('torre_hasta');
         $pisos         = (int) $this->request->getPost('pisos');
@@ -179,11 +180,9 @@ class ClienteConfiguracionController extends BaseController
         $aptoDesde     = (int) $this->request->getPost('apto_desde');
         $pisoInicial   = (int) ($this->request->getPost('piso_inicial') ?: 1);
         $prefijoTorre  = trim((string) $this->request->getPost('prefijo_torre')) ?: 'Torre';
-        $torreCount    = $torreHasta - $torreDesde + 1;
-        $total         = $torreCount * $pisos * $aptosPorPiso;
 
-        if ($torreDesde < 1 || $torreHasta < $torreDesde || $pisos < 1 || $pisos > 200 || $aptosPorPiso < 1 || $aptosPorPiso > 200 || $aptoDesde < 1 || $pisoInicial < 1 || $pisoInicial > 200) {
-            return redirect()->back()->withInput()->with('error', 'Revisa torres, piso inicial, pisos, apartamentos por piso y apartamento inicial.');
+        if ($pisos < 1 || $pisos > 200 || $aptosPorPiso < 1 || $aptosPorPiso > 200 || $aptoDesde < 1 || $pisoInicial < 1 || $pisoInicial > 200) {
+            return redirect()->back()->withInput()->with('error', 'Revisa piso inicial, pisos, apartamentos por piso y apartamento inicial.');
         }
 
         // Freno al error mas comun: escribir el identificador completo (301) en "Apto inicial",
@@ -193,6 +192,22 @@ class ClienteConfiguracionController extends BaseController
             return redirect()->back()->withInput()->with('error', "El 'Apto inicial' es el numero del apartamento dentro del piso (por ejemplo 1), no el identificador completo. Para que el primero sea 301 usa Piso inicial 3 y Apto inicial 1.");
         }
 
+        // Torre destino: una torre existente elegida en el selector, o crear varias por prefijo+numero.
+        $torreDestino = null;
+        if ($torreId > 0) {
+            $torreDestino = $this->findTorre($clienteId, $torreId);
+            if (! $torreDestino) {
+                return redirect()->back()->withInput()->with('error', 'La torre destino seleccionada no existe.');
+            }
+            $torreCount = 1;
+        } else {
+            if ($torreDesde < 1 || $torreHasta < $torreDesde) {
+                return redirect()->back()->withInput()->with('error', 'Revisa el rango de torres (Torre desde / Torre hasta).');
+            }
+            $torreCount = $torreHasta - $torreDesde + 1;
+        }
+
+        $total = $torreCount * $pisos * $aptosPorPiso;
         if ($total > self::MAX_GENERATE) {
             return redirect()->back()->withInput()->with('error', 'La generacion supera el maximo de ' . self::MAX_GENERATE . ' inmuebles por ejecucion.');
         }
@@ -205,23 +220,31 @@ class ClienteConfiguracionController extends BaseController
 
         $db->transStart();
 
-        for ($torreNumber = $torreDesde; $torreNumber <= $torreHasta; $torreNumber++) {
-            $torreName = trim($prefijoTorre . ' ' . $torreNumber);
-            $torre     = $this->findOrCreateTorre($clienteId, $torreName, $pisos);
-
-            if ($torre['created']) {
-                $torresCreated++;
+        // Lista de torres a llenar: la elegida, o las nuevas por prefijo+numero.
+        $torresObjetivo = [];
+        if ($torreDestino) {
+            $torresObjetivo[] = (int) $torreDestino['id'];
+        } else {
+            for ($torreNumber = $torreDesde; $torreNumber <= $torreHasta; $torreNumber++) {
+                $torreName = trim($prefijoTorre . ' ' . $torreNumber);
+                $torre     = $this->findOrCreateTorre($clienteId, $torreName, $pisos);
+                if ($torre['created']) {
+                    $torresCreated++;
+                }
+                $torresObjetivo[] = (int) $torre['id'];
             }
+        }
 
+        foreach ($torresObjetivo as $torreObjetivoId) {
             foreach (ApartmentGenerator::plan($pisoInicial, $pisos, $aptosPorPiso, $aptoDesde) as $unit) {
-                if ($this->apartamentoExists($clienteId, (int) $torre['id'], $unit['identificador'])) {
+                if ($this->apartamentoExists($clienteId, $torreObjetivoId, $unit['identificador'])) {
                     $skipped++;
                     continue;
                 }
 
                 $inmuebleModel->insert([
                     'cliente_id'    => $clienteId,
-                    'torre_id'      => (int) $torre['id'],
+                    'torre_id'      => $torreObjetivoId,
                     'tipo'          => 'apartamento',
                     'identificador' => $unit['identificador'],
                     'piso'          => $unit['piso'],

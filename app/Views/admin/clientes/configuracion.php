@@ -135,9 +135,19 @@
                 <form method="post" action="<?= base_url('admin/clientes/' . $cliente['id'] . '/config/generar-apartamentos') ?>">
                     <?= csrf_field() ?>
                     <div class="form-grid">
-                        <div>
+                        <div style="grid-column:1 / -1;">
+                            <label for="torre_id" title="Elige una torre ya creada, o crea torres nuevas por prefijo.">Torre destino</label>
+                            <select id="torre_id" name="torre_id">
+                                <option value="">➕ Crear torres nuevas (por prefijo y numero)</option>
+                                <?php foreach ($torres as $t): ?>
+                                    <option value="<?= (int) $t['id'] ?>"><?= esc($t['nombre']) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                            <small class="muted" style="display:block; margin-top:4px;">Elige una torre existente para generar dentro de ella (ideal si es 1 sola torre con nombre propio), o "Crear nuevas" para varias.</small>
+                        </div>
+                        <div class="js-nueva-torre">
                             <label for="prefijo_torre" title="Nombre base de la torre. Se le agrega el numero de torre.">Prefijo torre</label>
-                            <input id="prefijo_torre" name="prefijo_torre" value="<?= esc(old('prefijo_torre', 'Torre')) ?>" maxlength="60" required>
+                            <input id="prefijo_torre" name="prefijo_torre" value="<?= esc(old('prefijo_torre', 'Torre')) ?>" maxlength="60">
                             <small class="muted" style="display:block; margin-top:4px;">Ej: "Torre" &rarr; Torre 1.</small>
                         </div>
                         <div>
@@ -150,14 +160,14 @@
                             <input type="number" id="pisos" name="pisos" value="<?= esc(old('pisos', '5')) ?>" min="1" max="200" required>
                             <small class="muted" style="display:block; margin-top:4px;">Cantidad de pisos. Ej: 8 &rarr; del piso 3 al 10.</small>
                         </div>
-                        <div>
+                        <div class="js-nueva-torre">
                             <label for="torre_desde" title="Numero de la primera torre a generar.">Torre desde</label>
-                            <input type="number" id="torre_desde" name="torre_desde" value="<?= esc(old('torre_desde', '1')) ?>" min="1" required>
+                            <input type="number" id="torre_desde" name="torre_desde" value="<?= esc(old('torre_desde', '1')) ?>" min="1">
                             <small class="muted" style="display:block; margin-top:4px;">1 y 1 = una sola torre.</small>
                         </div>
-                        <div>
+                        <div class="js-nueva-torre">
                             <label for="torre_hasta" title="Numero de la ultima torre a generar.">Torre hasta</label>
-                            <input type="number" id="torre_hasta" name="torre_hasta" value="<?= esc(old('torre_hasta', '1')) ?>" min="1" required>
+                            <input type="number" id="torre_hasta" name="torre_hasta" value="<?= esc(old('torre_hasta', '1')) ?>" min="1">
                             <small class="muted" style="display:block; margin-top:4px;">Ej: 3 &rarr; genera Torre 1, 2 y 3.</small>
                         </div>
                         <div>
@@ -183,13 +193,23 @@
                     var el = {};
                     ids.forEach(function (k) { el[k] = document.getElementById(k); });
                     var box = document.getElementById('apto-preview');
+                    var torreSel = document.getElementById('torre_id');
                     if (! box || ids.some(function (k) { return ! el[k]; })) { return; }
                     function n(k) { return parseInt(el[k].value, 10); }
                     function pad(v, d) { v = '' + v; while (v.length < d) { v = '0' + v; } return v; }
+                    function singleTower() { return torreSel && torreSel.value !== ''; }
+                    function toggleTorreFields() {
+                        var hide = singleTower();
+                        var nodes = document.querySelectorAll('.js-nueva-torre');
+                        for (var i = 0; i < nodes.length; i++) { nodes[i].style.display = hide ? 'none' : ''; }
+                    }
                     function refresh() {
                         var pi = n('piso_inicial'), np = n('pisos'), app = n('aptos_por_piso'), ad = n('apto_desde');
+                        var single = singleTower();
                         var td = n('torre_desde'), th = n('torre_hasta');
-                        if ([pi, np, app, ad, td, th].some(function (x) { return isNaN(x) || x < 1; }) || th < td) {
+                        var baseBad = [pi, np, app, ad].some(function (x) { return isNaN(x) || x < 1; });
+                        var rangeBad = ! single && (isNaN(td) || isNaN(th) || td < 1 || th < td);
+                        if (baseBad || rangeBad) {
                             box.style.borderLeftColor = '#9ca3af';
                             box.textContent = 'Completa los campos para ver la vista previa.';
                             return;
@@ -201,18 +221,21 @@
                         }
                         var digits = Math.max(2, ('' + (ad + app - 1)).length);
                         function id(piso, apto) { return '' + piso + pad(apto, digits); }
-                        var torres = th - td + 1;
+                        var torres = single ? 1 : (th - td + 1);
                         var first = id(pi, ad);
                         var last = id(pi + np - 1, ad + app - 1);
                         var total = np * app * torres;
+                        var destino = single ? ('la torre "' + torreSel.options[torreSel.selectedIndex].text + '"') : (torres + ' torre(s) nuevas');
                         var ej = [];
                         for (var a = 0; a < Math.min(app, 3); a++) { ej.push(id(pi, ad + a)); }
                         box.style.borderLeftColor = '#3b82f6';
-                        box.innerHTML = 'Vista previa: se generaran <strong>' + total + '</strong> apartamentos (' + torres + ' torre(s) x ' + np + ' pisos x ' + app + '). '
+                        box.innerHTML = 'Vista previa: se generaran <strong>' + total + '</strong> apartamentos en ' + destino + ' (' + np + ' pisos x ' + app + '). '
                             + 'Primero: <strong>' + first + '</strong> &middot; Ultimo: <strong>' + last + '</strong>. '
                             + 'Ejemplo: ' + ej.join(', ') + ' ... ' + last + '.';
                     }
                     ids.forEach(function (k) { el[k].addEventListener('input', refresh); });
+                    if (torreSel) { torreSel.addEventListener('change', function () { toggleTorreFields(); refresh(); }); }
+                    toggleTorreFields();
                     refresh();
                 })();
                 </script>
