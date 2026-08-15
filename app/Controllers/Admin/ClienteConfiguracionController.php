@@ -267,7 +267,7 @@ class ClienteConfiguracionController extends BaseController
         if (! is_array($ids) || $ids === []) {
             return redirect()->back()->with('error', 'Selecciona al menos un inmueble para eliminar.');
         }
-        $ids = array_values(array_filter(array_map('intval', $ids), static fn (int $id): bool => $id > 0));
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids), static fn (int $id): bool => $id > 0)));
 
         $result = $this->purgeInmuebles($clienteId, $ids);
 

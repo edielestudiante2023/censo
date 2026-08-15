@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Configuracion - <?= esc($cliente['nombre_tercero']) ?></title>
     <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>">
+    <link rel="stylesheet" href="<?= base_url('assets/css/lib/dataTables.dataTables.min.css') ?>">
     <link rel="icon" href="<?= base_url('favicon.ico') ?>" sizes="any">
 </head>
 <body>
@@ -250,7 +251,7 @@
                             <button class="btn btn-danger" type="submit">Eliminar seleccionados</button>
                             <span class="muted" id="bulk-count">0 seleccionados</span>
                         </div>
-                        <table>
+                        <table id="inmuebles-table" style="width:100%">
                             <thead>
                                 <tr>
                                     <th style="width:36px;"><input type="checkbox" id="check-all" title="Seleccionar todos"></th>
@@ -294,25 +295,52 @@
                         </div>
                     </div>
 
+                    <script src="<?= base_url('assets/js/lib/jquery-3.7.1.min.js') ?>"></script>
+                    <script src="<?= base_url('assets/js/lib/dataTables.min.js') ?>"></script>
                     <script>
-                    (function () {
-                        var checkAll = document.getElementById('check-all');
-                        var rows = Array.prototype.slice.call(document.querySelectorAll('.row-check'));
-                        var count = document.getElementById('bulk-count');
-                        function refresh() {
-                            var n = rows.filter(function (c) { return c.checked; }).length;
-                            if (count) { count.textContent = n + ' seleccionados'; }
-                            if (checkAll) { checkAll.checked = n > 0 && n === rows.length; }
+                    jQuery(function ($) {
+                        var table = $('#inmuebles-table').DataTable({
+                            pageLength: 25,
+                            lengthMenu: [[10, 25, 50, 100, -1], [10, 25, 50, 100, 'Todos']],
+                            order: [],
+                            columnDefs: [{ orderable: false, searchable: false, targets: 0 }],
+                            language: {
+                                search: 'Buscar:',
+                                lengthMenu: 'Mostrar _MENU_ inmuebles',
+                                info: 'Mostrando _START_ a _END_ de _TOTAL_ inmuebles',
+                                infoEmpty: 'Sin inmuebles',
+                                infoFiltered: '(filtrado de _MAX_)',
+                                zeroRecords: 'No se encontraron inmuebles',
+                                paginate: { first: 'Primero', last: 'Ultimo', next: 'Siguiente', previous: 'Anterior' }
+                            }
+                        });
+
+                        function updateCount() {
+                            $('#bulk-count').text(table.$('.row-check:checked').length + ' seleccionados');
+                            var pageChecks = $(table.rows({ page: 'current' }).nodes()).find('.row-check');
+                            $('#check-all').prop('checked', pageChecks.length > 0 && pageChecks.filter(':checked').length === pageChecks.length);
                         }
-                        if (checkAll) {
-                            checkAll.addEventListener('change', function () {
-                                rows.forEach(function (c) { c.checked = checkAll.checked; });
-                                refresh();
+
+                        $('#check-all').on('change', function () {
+                            var checked = this.checked;
+                            $(table.rows({ page: 'current' }).nodes()).find('.row-check').prop('checked', checked);
+                            updateCount();
+                        });
+                        $('#inmuebles-table tbody').on('change', '.row-check', updateCount);
+                        table.on('draw', updateCount);
+
+                        // DataTables saca del DOM las filas fuera de la pagina actual; para que el
+                        // borrado incluya lo seleccionado en otras paginas, se inyectan al enviar.
+                        $('#bulk-inmuebles-form').on('submit', function () {
+                            var form = this;
+                            $(form).find('input.dt-selected').remove();
+                            table.$('.row-check:checked').each(function () {
+                                $('<input type="hidden" name="ids[]" class="dt-selected">').val(this.value).appendTo(form);
                             });
-                        }
-                        rows.forEach(function (c) { c.addEventListener('change', refresh); });
-                        refresh();
-                    })();
+                        });
+
+                        updateCount();
+                    });
                     </script>
                 <?php endif; ?>
             </div>
