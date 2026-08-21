@@ -56,34 +56,49 @@
                     </select>
                 </div>
                 <div>
-                    <label for="quien_vive">Quien vive</label>
-                    <input id="quien_vive" name="quien_vive" placeholder="Propietario, arrendatario, familiar...">
+                    <label for="quien_vive">Calidad de ocupacion</label>
+                    <select id="quien_vive" name="quien_vive">
+                        <option value="">Selecciona...</option>
+                        <option value="Propietario">Propietario (habita)</option>
+                        <option value="Arrendatario">Arrendatario</option>
+                        <option value="Familiar">Familiar u otro</option>
+                    </select>
+                    <small class="muted">Si es propietario no se pide arrendatario, y viceversa.</small>
                 </div>
-                <div>
-                    <label for="administrado_por">Administrado por</label>
+                <div data-show-field="quien_vive" data-show-value="Arrendatario">
+                    <label for="administrado_por">&iquest;Lo administra una inmobiliaria?</label>
                     <select id="administrado_por" name="administrado_por">
-                        <option value="">No aplica</option>
-                        <option value="persona_natural">Persona natural</option>
-                        <option value="inmobiliaria">Inmobiliaria</option>
+                        <option value="">Selecciona...</option>
+                        <option value="persona_natural">No, persona natural</option>
+                        <option value="inmobiliaria">Si, inmobiliaria</option>
                     </select>
                 </div>
-                <div class="full">
+                <div class="full" data-show-field="vive_en_copropiedad" data-show-value="0">
                     <label for="direccion_notificacion">Direccion de notificacion</label>
                     <input id="direccion_notificacion" name="direccion_notificacion">
+                    <small class="muted">Solo si no vive en la copropiedad.</small>
                 </div>
-                <div>
+                <div data-show-field="administrado_por" data-show-value="inmobiliaria">
                     <label for="inmobiliaria_nombre">Inmobiliaria</label>
                     <input id="inmobiliaria_nombre" name="inmobiliaria_nombre">
                 </div>
-                <div>
+                <div data-show-field="administrado_por" data-show-value="inmobiliaria">
                     <label for="inmobiliaria_telefono">Telefono inmobiliaria</label>
                     <input id="inmobiliaria_telefono" name="inmobiliaria_telefono">
                 </div>
-                <div class="full">
+                <div class="full" data-show-field="administrado_por" data-show-value="inmobiliaria">
                     <label for="inmobiliaria_correo">Correo inmobiliaria</label>
                     <input type="email" id="inmobiliaria_correo" name="inmobiliaria_correo">
                 </div>
-                <div class="full">
+                <div>
+                    <label for="tiene_discapacidad">&iquest;Alguien tiene discapacidad o condicion relevante?</label>
+                    <select id="tiene_discapacidad" name="tiene_discapacidad">
+                        <option value="">Selecciona...</option>
+                        <option value="1">Si</option>
+                        <option value="0">No</option>
+                    </select>
+                </div>
+                <div class="full" data-show-field="tiene_discapacidad" data-show-value="1">
                     <label for="discapacidad_descripcion">Discapacidad o condiciones relevantes</label>
                     <textarea id="discapacidad_descripcion" name="discapacidad_descripcion"></textarea>
                 </div>
@@ -97,23 +112,29 @@
             <div id="propietarios" class="repeat"><?= view('public/partials/person_row', ['prefix' => 'propietarios']) ?></div>
             <div class="actions"><button class="btn btn-muted" type="button" data-add="propietarios">Agregar propietario</button></div>
 
-            <h2>Arrendatarios</h2>
-            <div id="arrendatarios" class="repeat"><?= view('public/partials/person_row', ['prefix' => 'arrendatarios']) ?></div>
-            <div class="actions"><button class="btn btn-muted" type="button" data-add="arrendatarios">Agregar arrendatario</button></div>
+            <div data-show-field="quien_vive" data-show-value="Arrendatario">
+                <h2>Arrendatarios</h2>
+                <div id="arrendatarios" class="repeat"><?= view('public/partials/person_row', ['prefix' => 'arrendatarios']) ?></div>
+                <div class="actions"><button class="btn btn-muted" type="button" data-add="arrendatarios">Agregar arrendatario</button></div>
+            </div>
 
             <h2>Residentes</h2>
             <div id="residentes" class="repeat"><?= view('public/partials/resident_row', ['parentescos' => $catalogos['parentescos']]) ?></div>
             <div class="actions"><button class="btn btn-muted" type="button" data-add="residentes">Agregar residente</button></div>
 
-            <h2>Mascotas</h2>
-            <div id="mascotas" class="repeat">
-                <?= view('public/partials/pet_row', ['tiposMascota' => $catalogos['tiposMascota'], 'required' => false]) ?>
+            <div data-show-field="tiene_mascotas" data-show-value="1">
+                <h2>Mascotas</h2>
+                <div id="mascotas" class="repeat">
+                    <?= view('public/partials/pet_row', ['tiposMascota' => $catalogos['tiposMascota'], 'required' => false]) ?>
+                </div>
+                <div class="actions"><button class="btn btn-muted" type="button" data-add="mascotas">Agregar mascota</button></div>
             </div>
-            <div class="actions"><button class="btn btn-muted" type="button" data-add="mascotas">Agregar mascota</button></div>
 
-            <h2>Vehiculos</h2>
-            <div id="vehiculos" class="repeat"><?= view('public/partials/vehicle_row', ['tiposVehiculo' => $catalogos['tiposVehiculo']]) ?></div>
-            <div class="actions"><button class="btn btn-muted" type="button" data-add="vehiculos">Agregar vehiculo</button></div>
+            <div data-show-field="tiene_parqueadero" data-show-value="1">
+                <h2>Vehiculos</h2>
+                <div id="vehiculos" class="repeat"><?= view('public/partials/vehicle_row', ['tiposVehiculo' => $catalogos['tiposVehiculo']]) ?></div>
+                <div class="actions"><button class="btn btn-muted" type="button" data-add="vehiculos">Agregar vehiculo</button></div>
+            </div>
 
             <h2>Telefonos</h2>
             <div id="telefonos" class="repeat"><input name="telefonos_numero[]" placeholder="Telefono"></div>
@@ -130,5 +151,6 @@
 
     <?= view('public/partials/repeater_script') ?>
     <?= view('public/partials/signature_script') ?>
+    <?= view('public/partials/form_conditionals') ?>
 </body>
 </html>
