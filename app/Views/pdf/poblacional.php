@@ -1,7 +1,13 @@
 <?php
 $bool = static fn ($v) => $v === null || $v === '' ? '—' : ((int) $v === 1 ? 'Si' : 'No');
 $val  = static fn ($v) => ($v === null || $v === '') ? '—' : $v;
-$sx   = static fn ($v) => $v === 'M' ? 'Masculino' : ($v === 'F' ? 'Femenino' : ($v === 'Otro' ? 'Otro' : '—'));
+$sx   = static fn ($v) => match ($v) {
+    'M' => 'Masculino',
+    'F' => 'Femenino',
+    'Otro' => 'Otro',
+    'NR' => 'Prefiero no responder',
+    default => '—',
+};
 ?>
 <!DOCTYPE html>
 <html lang="es">

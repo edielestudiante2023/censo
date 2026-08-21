@@ -14,6 +14,7 @@
             <option value="M">Masculino</option>
             <option value="F">Femenino</option>
             <option value="Otro">Otro</option>
+            <option value="NR">Prefiero no responder</option>
         </select>
     </div>
     <div>

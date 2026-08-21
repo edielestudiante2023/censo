@@ -386,7 +386,7 @@ class QrPublicController extends BaseController
                 'censo_id' => $censoId,
                 'nombre' => $name ?: null,
                 'documento' => $this->arrayValue($docs, $index),
-                'sexo' => in_array($sexo, ['M', 'F', 'Otro'], true) ? $sexo : null,
+                'sexo' => in_array($sexo, ['M', 'F', 'Otro', 'NR'], true) ? $sexo : null,
                 'parentesco_id' => ! empty($pars[$index]) ? (int) $pars[$index] : null,
                 'edad' => ! empty($ages[$index]) ? (int) $ages[$index] : null,
             ]);

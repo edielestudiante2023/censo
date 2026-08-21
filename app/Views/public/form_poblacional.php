@@ -119,6 +119,7 @@
             </div>
 
             <h2>Residentes</h2>
+            <div class="actions"><button class="btn btn-muted" type="button" id="copiar-ocupante">Usar datos del ocupante como primer residente</button></div>
             <div id="residentes" class="repeat"><?= view('public/partials/resident_row', ['parentescos' => $catalogos['parentescos']]) ?></div>
             <div class="actions"><button class="btn btn-muted" type="button" data-add="residentes">Agregar residente</button></div>
 
@@ -152,5 +153,6 @@
     <?= view('public/partials/repeater_script') ?>
     <?= view('public/partials/signature_script') ?>
     <?= view('public/partials/form_conditionals') ?>
+    <?= view('public/partials/form_prefill') ?>
 </body>
 </html>
