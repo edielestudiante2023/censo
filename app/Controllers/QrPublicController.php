@@ -183,6 +183,10 @@ class QrPublicController extends BaseController
 
     private function savePoblacional(int $clienteId, int $qrId, int $anio, int $inmuebleId, string $signature): int
     {
+        $intOrNull    = fn (string $k) => (($v = $this->request->getPost($k)) === null || $v === '') ? null : (int) $v;
+        $numMascotas  = $intOrNull('num_mascotas');
+        $numVehiculos = $intOrNull('num_vehiculos');
+
         $model = new CensoPoblacionalModel();
         $model->insert([
             'cliente_id' => $clienteId,
@@ -194,14 +198,20 @@ class QrPublicController extends BaseController
             'vive_en_copropiedad' => $this->nullableBoolPost('vive_en_copropiedad'),
             'direccion_notificacion' => $this->nullablePost('direccion_notificacion'),
             'quien_vive' => $this->nullablePost('quien_vive'),
+            'num_adultos' => $intOrNull('num_adultos'),
+            'num_menores' => $intOrNull('num_menores'),
+            'num_mascotas' => $numMascotas,
+            'num_vehiculos' => $numVehiculos,
+            'propietario_nombre' => $this->nullablePost('propietario_nombre'),
+            'arrendatario_telefono' => $this->nullablePost('arrendatario_telefono'),
             'administrado_por' => $this->nullablePost('administrado_por'),
             'inmobiliaria_nombre' => $this->nullablePost('inmobiliaria_nombre'),
             'inmobiliaria_telefono' => $this->nullablePost('inmobiliaria_telefono'),
             'inmobiliaria_correo' => $this->nullablePost('inmobiliaria_correo'),
             'correo_contacto' => $this->nullablePost('correo_contacto'),
             'discapacidad_descripcion' => $this->nullablePost('discapacidad_descripcion'),
-            'tiene_mascotas' => $this->nullableBoolPost('tiene_mascotas'),
-            'tiene_parqueadero' => $this->nullableBoolPost('tiene_parqueadero'),
+            'tiene_mascotas' => $numMascotas === null ? null : ($numMascotas > 0 ? 1 : 0),
+            'tiene_parqueadero' => $numVehiculos === null ? null : ($numVehiculos > 0 ? 1 : 0),
             'observaciones' => $this->nullablePost('observaciones'),
             'firmante_nombre' => $this->nullablePost('firmante_nombre'),
             'firma_imagen' => $signature,
@@ -210,9 +220,8 @@ class QrPublicController extends BaseController
         ]);
 
         $censoId = (int) $model->getInsertID();
-        $this->savePeopleRows(new CensoPropietarioModel(), $censoId, 'propietarios');
-        $this->savePeopleRows(new CensoArrendatarioModel(), $censoId, 'arrendatarios');
-        $this->saveResidents($censoId);
+        $this->saveResidentsGroup($censoId, 'adulto', false);
+        $this->saveResidentsGroup($censoId, 'menor', true);
         $this->savePetRows($clienteId, null, $censoId);
         $this->saveVehicles($censoId);
         $this->savePhones($censoId);
@@ -366,13 +375,12 @@ class QrPublicController extends BaseController
         }
     }
 
-    private function saveResidents(int $censoId): void
+    private function saveResidentsGroup(int $censoId, string $prefix, bool $esMenor): void
     {
-        $names = (array) $this->request->getPost('residentes_nombre');
-        $docs  = (array) $this->request->getPost('residentes_documento');
-        $sexos = (array) $this->request->getPost('residentes_sexo');
-        $pars  = (array) $this->request->getPost('residentes_parentesco_id');
-        $ages  = (array) $this->request->getPost('residentes_edad');
+        $names = (array) $this->request->getPost($prefix . '_nombre');
+        $docs  = (array) $this->request->getPost($prefix . '_documento');
+        $sexos = (array) $this->request->getPost($prefix . '_sexo');
+        $ages  = (array) $this->request->getPost($prefix . '_edad');
 
         foreach ($names as $index => $name) {
             $name = trim((string) $name);
@@ -383,12 +391,12 @@ class QrPublicController extends BaseController
             $sexo = (string) ($sexos[$index] ?? '');
 
             (new CensoResidenteModel())->insert([
-                'censo_id' => $censoId,
-                'nombre' => $name ?: null,
+                'censo_id'  => $censoId,
+                'nombre'    => $name ?: null,
                 'documento' => $this->arrayValue($docs, $index),
-                'sexo' => in_array($sexo, ['M', 'F', 'Otro', 'NR'], true) ? $sexo : null,
-                'parentesco_id' => ! empty($pars[$index]) ? (int) $pars[$index] : null,
-                'edad' => ! empty($ages[$index]) ? (int) $ages[$index] : null,
+                'sexo'      => in_array($sexo, ['M', 'F', 'Otro', 'NR'], true) ? $sexo : null,
+                'edad'      => ! empty($ages[$index]) ? (int) $ages[$index] : null,
+                'es_menor'  => $esMenor ? 1 : 0,
             ]);
         }
     }

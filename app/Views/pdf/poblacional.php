@@ -84,8 +84,16 @@ $sx   = static fn ($v) => match ($v) {
         <td class="k"></td><td></td>
     </tr>
     <tr>
+        <td class="k">Propietario</td><td><?= esc($val($censo['propietario_nombre'] ?? null)) ?></td>
+        <td class="k">Habitado por</td><td><?= esc($val($censo['quien_vive'])) ?></td>
+    </tr>
+    <tr>
         <td class="k">Direccion notificacion</td><td><?= esc($val($censo['direccion_notificacion'])) ?></td>
-        <td class="k">Quien vive</td><td><?= esc($val($censo['quien_vive'])) ?></td>
+        <td class="k">Celular arrendatario</td><td><?= esc($val($censo['arrendatario_telefono'] ?? null)) ?></td>
+    </tr>
+    <tr>
+        <td class="k">Adultos / Menores</td><td><?= esc($val($censo['num_adultos'] ?? null)) ?> / <?= esc($val($censo['num_menores'] ?? null)) ?></td>
+        <td class="k">Mascotas / Vehiculos</td><td><?= esc($val($censo['num_mascotas'] ?? null)) ?> / <?= esc($val($censo['num_vehiculos'] ?? null)) ?></td>
     </tr>
     <tr>
         <td class="k">Administrado por</td><td><?= esc($val($censo['administrado_por'])) ?></td>
@@ -97,32 +105,46 @@ $sx   = static fn ($v) => match ($v) {
     </tr>
 </table>
 
+<?php if (! empty($propietarios)): ?>
 <h2>Propietario(s)</h2>
-<?php if ($propietarios): ?>
 <table class="data">
     <tr><th>Nombre</th><th>Documento</th><th>Telefono</th><th>Correo</th></tr>
     <?php foreach ($propietarios as $p): ?>
     <tr><td><?= esc($val($p['nombre'])) ?></td><td><?= esc($val($p['documento'])) ?></td><td><?= esc($val($p['telefono'])) ?></td><td><?= esc($val($p['correo'])) ?></td></tr>
     <?php endforeach; ?>
 </table>
-<?php else: ?><div class="empty">Sin registros.</div><?php endif; ?>
+<?php endif; ?>
 
+<?php if (! empty($arrendatarios)): ?>
 <h2>Arrendatario(s)</h2>
-<?php if ($arrendatarios): ?>
 <table class="data">
     <tr><th>Nombre</th><th>Documento</th><th>Telefono</th><th>Correo</th></tr>
     <?php foreach ($arrendatarios as $a): ?>
     <tr><td><?= esc($val($a['nombre'])) ?></td><td><?= esc($val($a['documento'])) ?></td><td><?= esc($val($a['telefono'])) ?></td><td><?= esc($val($a['correo'])) ?></td></tr>
     <?php endforeach; ?>
 </table>
+<?php endif; ?>
+
+<?php
+$adultos = array_values(array_filter($residentes, static fn ($r) => (int) ($r['es_menor'] ?? 0) !== 1));
+$menores = array_values(array_filter($residentes, static fn ($r) => (int) ($r['es_menor'] ?? 0) === 1));
+?>
+<h2>Adultos</h2>
+<?php if ($adultos): ?>
+<table class="data">
+    <tr><th>Nombre</th><th>Documento</th><th>Sexo</th></tr>
+    <?php foreach ($adultos as $r): ?>
+    <tr><td><?= esc($val($r['nombre'])) ?></td><td><?= esc($val($r['documento'])) ?></td><td><?= esc($sx($r['sexo'] ?? null)) ?></td></tr>
+    <?php endforeach; ?>
+</table>
 <?php else: ?><div class="empty">Sin registros.</div><?php endif; ?>
 
-<h2>Residentes</h2>
-<?php if ($residentes): ?>
+<h2>Menores de edad</h2>
+<?php if ($menores): ?>
 <table class="data">
-    <tr><th>Nombre</th><th>Documento</th><th>Sexo</th><th>Parentesco</th><th>Edad</th></tr>
-    <?php foreach ($residentes as $r): ?>
-    <tr><td><?= esc($val($r['nombre'])) ?></td><td><?= esc($val($r['documento'])) ?></td><td><?= esc($sx($r['sexo'] ?? null)) ?></td><td><?= esc($val($r['parentesco'])) ?></td><td><?= esc($val($r['edad'])) ?></td></tr>
+    <tr><th>Nombre</th><th>Documento</th><th>Edad</th></tr>
+    <?php foreach ($menores as $r): ?>
+    <tr><td><?= esc($val($r['nombre'])) ?></td><td><?= esc($val($r['documento'])) ?></td><td><?= esc($val($r['edad'])) ?></td></tr>
     <?php endforeach; ?>
 </table>
 <?php else: ?><div class="empty">Sin registros.</div><?php endif; ?>
