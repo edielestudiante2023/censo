@@ -86,9 +86,24 @@
                         <strong>Datos personales</strong>
                         <span>Inventario, documentos, autorizaciones y solicitudes de titulares.</span>
                     </a>
+                    <a class="module" href="<?= base_url('datos-personales/avance') ?>">
+                        <strong>Avance por apartamento</strong>
+                        <span>Que unidades ya autorizaron y cuales faltan, por torre.</span>
+                    </a>
                     <?php endif; ?>
                     <?php if (!$censoHabilitado && empty($instrumentos['tratamiento_datos'])): ?>
                         <p class="muted">No hay instrumentos habilitados para este cliente. Contacta a la administracion de Cycloid.</p>
+                    <?php endif; ?>
+                </div>
+            <?php elseif (($rol ?? '') === 'vigilancia'): ?>
+                <div class="modules">
+                    <?php if (!empty($instrumentos['tratamiento_datos'])): ?>
+                    <a class="module" href="<?= base_url('datos-personales/avance') ?>">
+                        <strong>Avance por apartamento</strong>
+                        <span>Consulta que unidades ya autorizaron el tratamiento de datos y muestra el QR al residente.</span>
+                    </a>
+                    <?php else: ?>
+                        <p class="muted">El programa de datos personales no esta habilitado para este conjunto.</p>
                     <?php endif; ?>
                 </div>
             <?php endif; ?>

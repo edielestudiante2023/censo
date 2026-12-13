@@ -36,7 +36,8 @@ class AuthController extends BaseController
         // A-2: limita fuerza bruta por IP y por cuenta objetivo sin revelar existencia.
         $throttler = service('throttler');
         $ip = $this->request->getIPAddress();
-        if ($throttler->check('login-ip-' . $ip, 10, MINUTE) === false
+        // La IP va con hash: una IPv6 contiene ':' y la cache rechaza esa clave (error 500).
+        if ($throttler->check('login-ip-' . hash('sha256', $ip), 10, MINUTE) === false
             || $throttler->check('login-acct-' . hash('sha256', mb_strtolower($email)), 5, 5 * MINUTE) === false) {
             return redirect()->back()->withInput()->with('error', 'Demasiados intentos. Espera unos minutos e intenta de nuevo.');
         }

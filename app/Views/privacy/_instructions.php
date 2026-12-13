@@ -121,6 +121,7 @@ $privacyGuides = [
             ['Revisar la instancia final', 'Antes de firmar, el portal presenta el documento aplicable, finalidades y vector de decisiones.'],
             ['Registrar la decision', 'El Titular firma y confirma. El sistema conserva la instancia vista, el hash y la evidencia tecnica.'],
             ['Consultar cobertura', 'Regrese a Titulares para ver las unidades gestionadas, pendientes o asociadas a una version anterior.'],
+            ['Habilitar a porteria', 'Cree un usuario con rol vigilancia por cada guarda desde Usuarios del cliente. Solo vera la Vista de porteria por apartamento: estado de cada unidad y el QR del portal, sin nombres ni decisiones. Si la empresa de vigilancia es externa, registrela en Terceros y genere el compromiso de confidencialidad de cada guarda en Seguridad.'],
             ['Consultar el resultado individual', 'Compruebe unidad, perfil, decision, fecha y estado de exclusiones.'],
             ['Abrir el expediente', 'Use Expediente para descargar la constancia PDF asociada a esa decision.'],
         ],

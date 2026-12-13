@@ -53,6 +53,9 @@ $routes->get('inteligencia/excel', 'InteligenciaController::excelMine', ['filter
 
 // Programa de tratamiento de datos del propio conjunto
 $routes->get('datos-personales', 'PrivacyController::mine', ['filter' => 'role:cliente,consejo,comite']);
+// Avance por unidad (solo lectura, sin datos de titulares): porteria/vigilancia y administracion del conjunto
+$routes->get('datos-personales/avance', 'PrivacyGuardController::mine', ['filter' => 'role:vigilancia,cliente,consejo,comite']);
+$routes->get('datos-personales/avance/qr.svg', 'PrivacyGuardController::qrMine', ['filter' => 'role:vigilancia,cliente,consejo,comite']);
 $routes->get('datos-personales/portal/qr.svg', 'PrivacyController::privacyPortalQr', ['filter' => 'role:cliente,consejo,comite']);
 $routes->post('datos-personales/programa', 'PrivacyController::saveProgram', ['filter' => 'role:cliente']);
 $routes->post('datos-personales/unidades/casas', 'PrivacyController::generateHousingHouses', ['filter' => 'role:cliente']);
@@ -110,6 +113,8 @@ $routes->group('admin', ['filter' => 'role:superadmin,admin'], static function (
     $routes->get('clientes/(:num)/inteligencia/excel', 'InteligenciaController::excelAdmin/$1');
     $routes->get('clientes/(:num)/datos-personales', 'PrivacyController::admin/$1');
     $routes->get('clientes/(:num)/datos-personales/portal/qr.svg', 'PrivacyController::privacyPortalQr/$1');
+    $routes->get('clientes/(:num)/datos-personales/avance', 'PrivacyGuardController::admin/$1');
+    $routes->get('clientes/(:num)/datos-personales/avance/qr.svg', 'PrivacyGuardController::qrAdmin/$1');
     $routes->post('clientes/(:num)/datos-personales/programa', 'PrivacyController::saveProgram/$1');
     $routes->post('clientes/(:num)/datos-personales/unidades/casas', 'PrivacyController::generateHousingHouses/$1');
     $routes->post('clientes/(:num)/datos-personales/unidades/apartamentos', 'PrivacyController::generateHousingApartments/$1');

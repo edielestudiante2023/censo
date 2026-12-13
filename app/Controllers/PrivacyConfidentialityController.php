@@ -35,7 +35,7 @@ final class PrivacyConfidentialityController extends BaseController
     {
         $context = $this->context($token);
         if (! $context || $context['agreement']['estado'] !== 'pendiente') { return view('privacy/public_not_found'); }
-        if (service('throttler')->check('conf-code-' . $context['agreement']['id'] . '-' . $this->request->getIPAddress(), 5, 10 * MINUTE) === false) {
+        if (service('throttler')->check('conf-code-' . $context['agreement']['id'] . '-' . hash('sha256', $this->request->getIPAddress()), 5, 10 * MINUTE) === false) {
             return redirect()->back()->with('error', 'Se enviaron demasiados codigos. Espera unos minutos antes de solicitar otro.');
         }
         $code = (string) random_int(100000, 999999); $now = date('Y-m-d H:i:s');

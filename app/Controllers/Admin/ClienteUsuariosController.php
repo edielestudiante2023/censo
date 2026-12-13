@@ -9,7 +9,7 @@ use App\Models\UsuarioModel;
 
 class ClienteUsuariosController extends BaseController
 {
-    private const CLIENTE_ROLES = ['cliente', 'consejo', 'comite'];
+    private const CLIENTE_ROLES = ['cliente', 'consejo', 'comite', 'vigilancia'];
 
     public function index(int $clienteId)
     {

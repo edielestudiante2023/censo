@@ -73,7 +73,7 @@ class PrivacyPublicController extends BaseController
         }
         // A-2: evita email bombing por el endpoint publico de envio de codigo.
         $throttler = service('throttler');
-        if ($throttler->check('consent-code-ip-' . $this->request->getIPAddress(), 5, 10 * MINUTE) === false
+        if ($throttler->check('consent-code-ip-' . hash('sha256', $this->request->getIPAddress()), 5, 10 * MINUTE) === false
             || $throttler->check('consent-code-dst-' . hash('sha256', $data['titular_email']), 5, HOUR) === false) {
             return redirect()->back()->withInput()->with('error', 'Se enviaron demasiados codigos. Espera unos minutos antes de solicitar otro.');
         }

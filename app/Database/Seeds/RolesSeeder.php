@@ -14,6 +14,7 @@ class RolesSeeder extends Seeder
             ['nombre' => 'cliente',    'descripcion' => 'Administrador del conjunto residencial'],
             ['nombre' => 'consejo',    'descripcion' => 'Consejo de administracion'],
             ['nombre' => 'comite',     'descripcion' => 'Comite de convivencia'],
+            ['nombre' => 'vigilancia', 'descripcion' => 'Vigilancia y porteria: avance de autorizaciones por unidad'],
         ];
 
         $now = date('Y-m-d H:i:s');
