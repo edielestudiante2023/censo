@@ -10,6 +10,7 @@ use App\Libraries\PrivacyBusinessDays;
 use App\Libraries\PrivacyConfidentialityService;
 use App\Libraries\PrivacyDocumentService;
 use App\Libraries\PrivacyHousingCoverage;
+use App\Libraries\PrivacyImplementationPlan;
 use App\Libraries\PrivacyPdf;
 use App\Libraries\PrivacyProgramService;
 use App\Libraries\PrivacyProcessorAgreementService;
@@ -1390,6 +1391,8 @@ class PrivacyController extends BaseController
             'metrics' => $metrics, 'isAdmin' => in_array(session()->get('rol'), ['superadmin', 'admin'], true),
             'openAiConfigured' => (new OpenAiPrivacyService())->configured(),
             'canManage' => in_array(session()->get('rol'), ['superadmin', 'admin', 'cliente'], true),
+            'implementation' => $db->tableExists('dp_plan_hitos') ? (new PrivacyImplementationPlan())->evaluate((int) $cliente['id']) : null,
+            'planRole' => (string) session()->get('rol'),
         ]);
     }
 

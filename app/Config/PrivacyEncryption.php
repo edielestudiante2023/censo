@@ -137,6 +137,9 @@ class PrivacyEncryption extends BaseConfig
         'dp_programas' => [
             'encrypt' => ['oficial_nombre', 'canal_telefono', 'config_json'],
         ],
+        'dp_plan_hitos' => [
+            'encrypt' => ['evidencia', 'nota'],
+        ],
         'dp_bases_datos' => [
             'encrypt' => ['responsable_interno'],
         ],

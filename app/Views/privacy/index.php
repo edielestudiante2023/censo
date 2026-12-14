@@ -52,10 +52,15 @@ $statusClass = static fn (string $status): string => in_array($status, ['publica
     </div>
 
     <div class="privacy-tabs" role="tablist">
-        <?php foreach (['resumen'=>'Resumen','inventario'=>'Inventario','documentos'=>'Documentos','titulares'=>'Titulares','solicitudes'=>'Solicitudes','seguridad'=>'Seguridad','terceros'=>'Terceros','trazabilidad'=>'Trazabilidad'] as $key=>$label): ?>
+        <?php foreach (['implementacion'=>'Implementacion','resumen'=>'Resumen','inventario'=>'Inventario','documentos'=>'Documentos','titulares'=>'Titulares','solicitudes'=>'Solicitudes','seguridad'=>'Seguridad','terceros'=>'Terceros','trazabilidad'=>'Trazabilidad'] as $key=>$label): ?>
             <button type="button" data-pane="<?= $key ?>"><?= $label ?></button>
         <?php endforeach; ?>
     </div>
+
+    <section class="pane" id="pane-implementacion">
+        <div class="pane-guide-bar"><button type="button" class="privacy-guide-trigger" data-guide-open="implementacion" aria-haspopup="dialog">? Instructivo de Implementacion</button></div>
+        <?= view('privacy/_implementation', ['implementation' => $implementation ?? null, 'isAdmin' => $isAdmin, 'canManage' => $canManage, 'basePath' => $basePath, 'planRole' => $planRole ?? '']) ?>
+    </section>
 
     <section class="pane" id="pane-resumen">
         <div class="pane-guide-bar"><button type="button" class="privacy-guide-trigger" data-guide-open="resumen" aria-haspopup="dialog">? Instructivo de Resumen</button></div>
@@ -219,7 +224,7 @@ $statusClass = static fn (string $status): string => in_array($status, ['publica
 <?= view('privacy/_field_help') ?>
 <?= view('partials/home_fab') ?>
 <script>
-(function(){var buttons=[].slice.call(document.querySelectorAll('[data-pane]'));var panes=[].slice.call(document.querySelectorAll('.pane'));function openPane(name){buttons.forEach(function(b){b.classList.toggle('active',b.dataset.pane===name)});panes.forEach(function(p){p.classList.toggle('active',p.id==='pane-'+name)});history.replaceState(null,'','#'+name)}buttons.forEach(function(b){b.addEventListener('click',function(){openPane(b.dataset.pane)})});var selected=location.hash.replace('#','');openPane(document.getElementById('pane-'+selected)?selected:'resumen')})();
+(function(){var buttons=[].slice.call(document.querySelectorAll('[data-pane]'));var panes=[].slice.call(document.querySelectorAll('.pane'));function openPane(name){buttons.forEach(function(b){b.classList.toggle('active',b.dataset.pane===name)});panes.forEach(function(p){p.classList.toggle('active',p.id==='pane-'+name)});history.replaceState(null,'','#'+name)}buttons.forEach(function(b){b.addEventListener('click',function(){openPane(b.dataset.pane)})});var selected=location.hash.replace('#','');openPane(document.getElementById('pane-'+selected)?selected:'implementacion')})();
 (function(){document.querySelectorAll('.processor-sign-form').forEach(function(form){var canvas=form.querySelector('.processor-signature'),output=form.querySelector('.processor-signature-data'),clear=form.querySelector('.processor-signature-clear'),ctx=canvas.getContext('2d'),drawing=false,dirty=false;var rect=canvas.getBoundingClientRect();canvas.width=rect.width*devicePixelRatio;canvas.height=150*devicePixelRatio;ctx.scale(devicePixelRatio,devicePixelRatio);ctx.lineWidth=2;ctx.lineCap='round';function point(e){var r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}canvas.addEventListener('pointerdown',function(e){drawing=true;dirty=true;var p=point(e);ctx.beginPath();ctx.moveTo(p.x,p.y)});canvas.addEventListener('pointermove',function(e){if(!drawing)return;var p=point(e);ctx.lineTo(p.x,p.y);ctx.stroke()});window.addEventListener('pointerup',function(){drawing=false});clear.addEventListener('click',function(){ctx.clearRect(0,0,canvas.width,canvas.height);dirty=false});form.addEventListener('submit',function(){output.value=dirty?canvas.toDataURL('image/png'):''})})})();
 </script>
 </body></html>

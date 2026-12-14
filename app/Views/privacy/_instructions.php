@@ -26,6 +26,30 @@ $privacyGuides = [
         ],
         'warning' => 'Verifique toda la informacion antes de aprobar o publicar. Firmar o cerrar expedientes produce evidencia trazable y debe responder a una actuacion real.',
     ],
+    'implementacion' => [
+        'eyebrow' => 'Gestion del proyecto',
+        'title' => 'Controlar el plan de implementacion y sus hitos',
+        'intro' => 'El plan ordena la implementacion en seis fases. La mayoria de hitos se cumplen solos cuando el modulo registra el avance; los actos externos se marcan con evidencia.',
+        'before' => [
+            'Fecha de inicio acordada en la reunion de arranque.',
+            'Meta de cobertura acordada con el cliente (por defecto 80 % de unidades con decision vigente).',
+            'Responsables identificados en Cycloid, la administracion y el consejo.',
+        ],
+        'steps' => [
+            ['Programar fechas', 'Cycloid registra la fecha de inicio y la meta. El sistema calcula la fecha comprometida de cada hito pendiente (arranque dia 0, cierre dia 90).'],
+            ['Ajustar cada hito', 'Cycloid puede mover la fecha de cualquier hito pendiente segun lo acordado con el cliente. Cada cambio queda en la bitacora.'],
+            ['Dejar que el sistema detecte', 'Los hitos marcados como Lo detecta el sistema se cumplen solos: inventario, documentos publicados, correo habilitado, unidades, guardas, cobertura y controles.'],
+            ['Marcar actos externos', 'Reunion, aprobacion del consejo, validacion del portal, circular, informe y acta se marcan con una evidencia verificable. La administracion marca los suyos y los del consejo; Cycloid marca todos.'],
+            ['Seguir el semaforo', 'Vencido indica fecha pasada sin cumplir; Vence pronto, siete dias o menos. Revise Proximos vencimientos en cada seguimiento.'],
+            ['Atender retrocesos', 'Si un hito automatico vuelve a pendiente (nueva version de la Autorizacion, acuerdo vencido), el plan lo senala para actuar.'],
+        ],
+        'done' => [
+            'Todos los hitos de las seis fases estan cumplidos.',
+            'La cobertura alcanzo la meta acordada.',
+            'El acta de entrega y recibo esta registrada con evidencia.',
+        ],
+        'warning' => 'Marcar un hito manual deja evidencia trazable: hagalo solo cuando el acto ocurrio y su soporte existe. Reabrir requiere motivo y queda en bitacora.',
+    ],
     'resumen' => [
         'eyebrow' => 'Paso 1',
         'title' => 'Configurar responsable, canales y reglas operativas',
