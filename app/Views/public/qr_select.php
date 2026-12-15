@@ -57,12 +57,7 @@
                             <?php endforeach; ?>
                         </select>
 
-                        <div class="habeas"><?= esc($habeasData) ?></div>
-
-                        <label class="check">
-                            <input type="checkbox" name="autorizacion_datos" value="1" required>
-                            <span>Acepto la autorizacion para el tratamiento de datos personales.</span>
-                        </label>
+                        <?= view('public/partials/privacy_information', ['privacy' => $privacy]) ?>
 
                         <button class="btn" type="submit">Continuar</button>
                     </form>

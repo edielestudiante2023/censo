@@ -114,7 +114,8 @@ $val  = static fn ($v) => ($v === null || $v === '') ? '—' : $v;
     <?php endforeach; ?>
 <?php else: ?><div class="empty">Sin mascotas registradas.</div><?php endif; ?>
 
-<h2>Firma de quien diligencia</h2>
+<div style="page-break-inside:avoid">
+<h2><?= empty($censo['privacidad_evidencia_hash']) ? 'Firma de quien diligencia' : 'Aceptacion de quien diligencia' ?></h2>
 <table width="100%"><tr>
     <td>
         <div class="firma-box">
@@ -127,6 +128,7 @@ $val  = static fn ($v) => ($v === null || $v === '') ? '—' : $v;
         Fecha autorizacion: <?= esc($val($censo['fecha_autorizacion'])) ?>
     </td>
 </tr></table>
+</div>
 
 <div class="foot">
     Documento generado automaticamente por Censo APP — Cliente: <?= esc($cliente['nombre_tercero']) ?> ·
@@ -134,5 +136,6 @@ $val  = static fn ($v) => ($v === null || $v === '') ? '—' : $v;
     <br>Desarrollado por Enterprisesst · empowered by Cycloid Talent SAS
 </div>
 
+<?= view('pdf/privacy_evidence', ['censo' => $censo]) ?>
 </body>
 </html>

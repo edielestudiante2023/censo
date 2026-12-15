@@ -10,6 +10,8 @@
 | **Consultor Cycloid** | [Nombre del consultor] · [correo] · [teléfono] |
 | **Fuente de verdad** | Pestaña **Implementación** del módulo en censo. Este documento registra lo acordado con el cliente; si una fecha cambia en el módulo, se actualiza aquí y se anota en la bitácora (sección 7). |
 
+**Alcance de la cobertura:** la meta por unidades es operativa y no constituye un umbral de cumplimiento legal ni acredita autorizaciones de todos los habitantes. Cada tratamiento requiere su propio fundamento y evidencia.
+
 **Cómo marcar el estado:** ✅ cumplido · 🟢 a tiempo (falta más de una semana) · 🟡 vence en 7 días o menos · 🔴 vencido · ⬜ sin iniciar.
 
 ---

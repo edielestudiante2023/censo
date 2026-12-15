@@ -44,12 +44,13 @@ final class PrivacyDocumentServiceTest extends CIUnitTestCase
         $this->assertStringContainsString('&lt;script&gt;', $html);
     }
 
-    public function testPolicyDoesNotPublishInternalRetentionInventory(): void
+    public function testPolicyPublishesRetentionWithoutInternalSecurityLocations(): void
     {
         $html = (new PrivacyDocumentService())->render('politica', $this->cliente, $this->programa, $this->bases, $this->purposes);
         $this->assertStringContainsString('Categorias de Titulares, datos y finalidades', $html);
         $this->assertStringNotContainsString('<th>Conservacion</th>', $html);
-        $this->assertStringNotContainsString('24 meses', $html);
+        $this->assertStringContainsString('24 meses', $html);
+        $this->assertStringNotContainsString('<th>Ubicacion</th>', $html);
     }
 
     public function testNoticeVariantsFollowConfiguredTreatments(): void

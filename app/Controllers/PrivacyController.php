@@ -715,7 +715,7 @@ class PrivacyController extends BaseController
         $type = (string) $this->request->getPost('tipo');
         $received = date('Y-m-d H:i:s');
         $config = json_decode((string) ($this->program($cliente)['config_json'] ?? '{}'), true) ?: [];
-        $legalReceipt = PrivacyBusinessDays::legalReceipt($received, (string) ($config['request_cutoff_time'] ?? '17:00'));
+        $legalReceipt = PrivacyBusinessDays::serverReceipt($received);
         $text = trim((string) $this->request->getPost('solicitud_texto'));
         if ($type === 'consulta' && $text === '') {
             $text = 'Consulta general sobre los datos personales del titular.';
@@ -775,13 +775,11 @@ class PrivacyController extends BaseController
             if (($request['identidad_estado'] ?? '') === 'verificada') {
                 return redirect()->back()->with('error', 'La identidad ya fue verificada y el plazo ya esta corriendo.');
             }
-            $completeAt = $now;
-            $config = json_decode((string) ($this->program($cliente)['config_json'] ?? '{}'), true) ?: [];
-            $legalComplete = PrivacyBusinessDays::legalReceipt($completeAt, (string) ($config['request_cutoff_time'] ?? '17:00'));
-            $data = ['estado' => 'recibida', 'identidad_estado' => 'verificada', 'identidad_verificada_at' => $completeAt,
-                'completa_at' => $completeAt, 'subsanada_at' => ! empty($request['subsanacion_solicitada_at']) ? $completeAt : null,
-                'vence_at' => $request['tipo'] === 'consulta' && ! empty($request['vence_at'])
-                    ? $request['vence_at'] : PrivacyRequestWorkflow::initialDeadline((string) $request['tipo'], $legalComplete)];
+            try {
+                $data = PrivacyRequestWorkflow::verificationState($request, $now, $this->nullable('subsanacion_recibida_at'));
+            } catch (\InvalidArgumentException $e) {
+                return redirect()->back()->with('error', $e->getMessage());
+            }
         } elseif ($action === 'request_info') {
             $detail = trim((string) $this->request->getPost('subsanacion_detalle'));
             if (! $isComplaint || $detail === '') {
@@ -789,7 +787,7 @@ class PrivacyController extends BaseController
             }
             $data = ['estado' => 'subsanacion', 'identidad_estado' => 'subsanacion', 'subsanacion_solicitada_at' => $now,
                 'subsanacion_detalle' => $detail, 'subsanacion_limite_at' => PrivacyRequestWorkflow::abandonmentLimit($now),
-                'completa_at' => null, 'vence_at' => null];
+                'completa_at' => null, 'vence_at' => $request['vence_at']];
         } elseif ($action === 'abandon') {
             if (! $isComplaint || empty($request['subsanacion_limite_at']) || $request['subsanacion_limite_at'] > $now) {
                 return redirect()->back()->with('error', 'El desistimiento solo procede tras dos meses sin subsanar.');

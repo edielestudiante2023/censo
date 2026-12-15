@@ -2,7 +2,7 @@
 
 namespace App\Controllers;
 
-use App\Libraries\HabeasData;
+use App\Libraries\CensusPrivacy;
 use App\Libraries\ClientInstrumentAccess;
 use App\Models\CensoArrendatarioModel;
 use App\Models\CensoMascotaModel;
@@ -31,9 +31,11 @@ class QrPublicController extends BaseController
             return view('public/qr_not_found');
         }
 
+        $privacy = (new CensusPrivacy())->bundle($context['cliente'], $context['qr']['tipo_instrumento']);
+        if (! $privacy) { return view('public/privacy_pending', $context); }
         return view('public/qr_select', $context + [
+            'privacy' => $privacy,
             'inmuebles' => $this->inmuebles((int) $context['cliente']['id']),
-            'habeasData' => $this->habeasData($context['cliente']),
         ]);
     }
 
@@ -49,12 +51,13 @@ class QrPublicController extends BaseController
             return redirect()->to('/q/' . $token)->with('error', 'Selecciona un inmueble valido.');
         }
 
-        if ($this->request->getPost('autorizacion_datos') !== '1') {
-            return redirect()->to('/q/' . $token)->with('error', 'Debes aceptar la autorizacion de tratamiento de datos.');
-        }
+        $privacy = (new CensusPrivacy())->bundle($context['cliente'], $context['qr']['tipo_instrumento']);
+        if (! $privacy) { return view('public/privacy_pending', $context); }
+        $nonce = bin2hex(random_bytes(24));
+        session()->set('census_privacy_' . $nonce, CensusPrivacy::challenge($privacy, (int) $inmueble['id'], time()));
 
         return view('public/form_' . $context['qr']['tipo_instrumento'], $context + [
-            'inmueble' => $inmueble,
+            'inmueble' => $inmueble, 'privacy' => $privacy, 'privacyNonce' => $nonce,
             'catalogos' => $this->catalogos(),
         ]);
     }
@@ -74,8 +77,16 @@ class QrPublicController extends BaseController
             return redirect()->to('/q/' . $token)->with('error', 'Selecciona un inmueble valido.');
         }
 
-        if ($this->request->getPost('autorizacion_datos') !== '1') {
-            return redirect()->to('/q/' . $token)->with('error', 'Debes aceptar la autorizacion de tratamiento de datos.');
+        $privacyService = new CensusPrivacy();
+        $privacy = $privacyService->bundle($context['cliente'], $qr['tipo_instrumento']);
+        $nonce = (string) $this->request->getPost('privacy_nonce');
+        $challenge = preg_match('/^[a-f0-9]{48}$/', $nonce) ? session()->get('census_privacy_' . $nonce) : null;
+        if (! $privacy || ! CensusPrivacy::accepts($challenge, $privacy, (int) $inmueble['id'], time(), $this->request->getPost('autorizacion_datos'))) {
+            return redirect()->to('/q/' . $token)->with('error', 'Revisa la informacion vigente y confirma tu decision antes de enviar.');
+        }
+        $document = trim((string) $this->request->getPost('firmante_documento'));
+        if ($document !== '' && $privacyService->hasPriorRestriction($clienteId, $document)) {
+            return redirect()->to('/q/' . $token)->with('error', 'No podemos registrar este envio por este canal. Contacta a la administracion para revisar tu solicitud.');
         }
 
         $errors = $this->validateSubmission((string) $qr['tipo_instrumento']);
@@ -83,28 +94,40 @@ class QrPublicController extends BaseController
             return redirect()->to('/q/' . $token)->with('error', implode(' ', $errors));
         }
 
-        $signature = $this->saveSignature((string) $this->request->getPost('firma_imagen'), $clienteId);
-        if ($signature === null) {
-            return redirect()->to('/q/' . $token)->with('error', 'La firma es obligatoria.');
-        }
+        $signature = null; // Acceptance is the explicit checkbox plus submission, not a drawing.
 
         $instrumento = (string) $qr['tipo_instrumento'];
         $anio        = (int) ($qr['anio'] ?? date('Y'));
 
         $db = db_connect();
-        $db->transStart();
+        $db->transException(true)->transStart();
+        try {
+            if ($instrumento === 'poblacional') {
+                $censoId = $this->savePoblacional($clienteId, (int) $qr['id'], $anio, (int) $inmueble['id'], $signature);
+            } else {
+                $censoId = $this->saveMascotas($clienteId, (int) $qr['id'], $anio, (int) $inmueble['id'], $signature);
+            }
 
-        if ($instrumento === 'poblacional') {
-            $censoId = $this->savePoblacional($clienteId, (int) $qr['id'], $anio, (int) $inmueble['id'], $signature);
-        } else {
-            $censoId = $this->saveMascotas($clienteId, (int) $qr['id'], $anio, (int) $inmueble['id'], $signature);
+            if ($censoId <= 0) { throw new \RuntimeException('No se pudo guardar el censo.'); }
+            $evidence = CensusPrivacy::evidence($privacy, [
+                'nombre' => $this->nullablePost('firmante_nombre'), 'documento' => $document,
+                'calidad' => 'titular_mayor_de_edad', 'registro_id' => $censoId,
+                'ip' => $this->request->getIPAddress(), 'navegador' => substr((string) $this->request->getUserAgent(), 0, 255),
+            ], (int) $inmueble['id'], date('Y-m-d H:i:s'));
+            $table = $instrumento === 'poblacional' ? 'censos_poblacionales' : 'censos_mascotas';
+            $db->table($table)->where('cliente_id', $clienteId)->where('id', $censoId)->update($evidence);
+            $db->transComplete();
+        } catch (\Throwable $e) {
+            $db->transRollback();
+            log_message('error', 'Censo: no se completo el registro con su evidencia.');
+            return redirect()->to('/q/' . $token)->with('error', 'No se guardo el envio. Intenta nuevamente.');
         }
-
-        $db->transComplete();
 
         if (! $db->transStatus()) {
             return redirect()->to('/q/' . $token)->with('error', 'No fue posible guardar el formulario. Intenta nuevamente.');
         }
+
+        session()->remove('census_privacy_' . $nonce);
 
         // Generar PDF (fuera de la transaccion). Si falla, el censo igual quedo guardado.
         $pdfReady = false;
@@ -181,7 +204,7 @@ class QrPublicController extends BaseController
             ->setFileName('censo-' . $ref['instrumento'] . '-' . $ref['id'] . '.pdf');
     }
 
-    private function savePoblacional(int $clienteId, int $qrId, int $anio, int $inmuebleId, string $signature): int
+    private function savePoblacional(int $clienteId, int $qrId, int $anio, int $inmuebleId, ?string $signature): int
     {
         $intOrNull    = fn (string $k) => (($v = $this->request->getPost($k)) === null || $v === '') ? null : (int) $v;
         $numMascotas  = $intOrNull('num_mascotas');
@@ -202,17 +225,17 @@ class QrPublicController extends BaseController
             'num_menores' => $intOrNull('num_menores'),
             'num_mascotas' => $numMascotas,
             'num_vehiculos' => $numVehiculos,
-            'propietario_nombre' => $this->nullablePost('propietario_nombre'),
-            'arrendatario_telefono' => $this->nullablePost('arrendatario_telefono'),
-            'administrado_por' => $this->nullablePost('administrado_por'),
-            'inmobiliaria_nombre' => $this->nullablePost('inmobiliaria_nombre'),
-            'inmobiliaria_telefono' => $this->nullablePost('inmobiliaria_telefono'),
-            'inmobiliaria_correo' => $this->nullablePost('inmobiliaria_correo'),
+            'propietario_nombre' => $this->request->getPost('calidad_titular') === 'propietario' ? $this->nullablePost('firmante_nombre') : null,
+            'arrendatario_telefono' => null,
+            'administrado_por' => null,
+            'inmobiliaria_nombre' => null,
+            'inmobiliaria_telefono' => null,
+            'inmobiliaria_correo' => null,
             'correo_contacto' => $this->nullablePost('correo_contacto'),
-            'discapacidad_descripcion' => $this->nullablePost('discapacidad_descripcion'),
+            'discapacidad_descripcion' => null,
             'tiene_mascotas' => $numMascotas === null ? null : ($numMascotas > 0 ? 1 : 0),
             'tiene_parqueadero' => $numVehiculos === null ? null : ($numVehiculos > 0 ? 1 : 0),
-            'observaciones' => $this->nullablePost('observaciones'),
+            'observaciones' => null,
             'firmante_nombre' => $this->nullablePost('firmante_nombre'),
             'firma_imagen' => $signature,
             'ip' => $this->request->getIPAddress(),
@@ -220,8 +243,10 @@ class QrPublicController extends BaseController
         ]);
 
         $censoId = (int) $model->getInsertID();
-        $this->saveResidentsGroup($censoId, 'adulto', false);
-        $this->saveResidentsGroup($censoId, 'menor', true);
+        if ($censoId > 0) {
+            (new CensoResidenteModel())->insert(['censo_id' => $censoId,
+                'nombre' => $this->nullablePost('firmante_nombre'), 'documento' => $this->nullablePost('firmante_documento'), 'es_menor' => 0]);
+        }
         $this->savePetRows($clienteId, null, $censoId);
         $this->saveVehicles($censoId);
         $this->savePhones($censoId);
@@ -257,17 +282,19 @@ class QrPublicController extends BaseController
             }
         }
 
-        if ($type !== 'mascotas') {
-            return $errors;
+        if (! $this->validateData((array) $this->request->getPost(), [
+            'firmante_nombre' => 'required|max_length[191]',
+            'firmante_documento' => 'required|max_length[30]|regex_match[/^[a-zA-Z0-9 .-]+$/]',
+            'correo_contacto' => 'permit_empty|valid_email|max_length[191]',
+            'responsable_correo' => 'permit_empty|valid_email|max_length[191]',
+            'num_adultos' => 'permit_empty|integer|greater_than_equal_to[0]|less_than_equal_to[50]',
+            'num_menores' => 'permit_empty|integer|greater_than_equal_to[0]|less_than_equal_to[50]',
+            'num_mascotas' => 'permit_empty|integer|greater_than_equal_to[0]|less_than_equal_to[50]',
+            'num_vehiculos' => 'permit_empty|integer|greater_than_equal_to[0]|less_than_equal_to[50]',
+        ])) {
+            $errors = array_merge($errors, array_values($this->validator->getErrors()));
         }
-
-        if ($this->nullablePost('responsable_nombre') === null) {
-            $errors[] = 'El nombre del responsable es obligatorio.';
-        }
-
-        if ($this->nullablePost('responsable_documento') === null) {
-            $errors[] = 'El documento del responsable es obligatorio.';
-        }
+        if ($type !== 'mascotas') { return $errors; }
 
         if (! $this->hasPetRow()) {
             $errors[] = 'Registra al menos una mascota.';
@@ -290,7 +317,7 @@ class QrPublicController extends BaseController
         return false;
     }
 
-    private function saveMascotas(int $clienteId, int $qrId, int $anio, int $inmuebleId, string $signature): int
+    private function saveMascotas(int $clienteId, int $qrId, int $anio, int $inmuebleId, ?string $signature): int
     {
         $model = new CensoMascotaModel();
         $model->insert([
@@ -300,8 +327,8 @@ class QrPublicController extends BaseController
             'inmueble_id' => $inmuebleId,
             'autorizacion_datos' => 1,
             'fecha_autorizacion' => date('Y-m-d H:i:s'),
-            'responsable_nombre' => $this->nullablePost('responsable_nombre'),
-            'responsable_documento' => $this->nullablePost('responsable_documento'),
+            'responsable_nombre' => $this->nullablePost('firmante_nombre'),
+            'responsable_documento' => $this->nullablePost('firmante_documento'),
             'responsable_telefono' => $this->nullablePost('responsable_telefono'),
             'responsable_correo' => $this->nullablePost('responsable_correo'),
             'firmante_nombre' => $this->nullablePost('firmante_nombre'),
@@ -505,11 +532,6 @@ class QrPublicController extends BaseController
             'tiposVehiculo' => (new TipoVehiculoModel())->where('activo', 1)->orderBy('nombre', 'ASC')->findAll(),
             'tiposMascota' => (new TipoMascotaModel())->where('activo', 1)->orderBy('nombre', 'ASC')->findAll(),
         ];
-    }
-
-    private function habeasData(array $cliente): string
-    {
-        return HabeasData::resolve($cliente);
     }
 
     private function saveSignature(string $dataUri, int $clienteId): ?string

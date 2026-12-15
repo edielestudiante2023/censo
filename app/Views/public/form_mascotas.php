@@ -19,18 +19,11 @@
         <form method="post" action="<?= base_url('q/' . $token . '/submit') ?>" enctype="multipart/form-data">
             <?= csrf_field() ?>
             <input type="hidden" name="inmueble_id" value="<?= esc($inmueble['id']) ?>">
-            <input type="hidden" name="autorizacion_datos" value="1">
 
-            <h2>Responsable</h2>
+
+            <h2>Tus datos como responsable de las mascotas</h2>
             <div class="grid">
-                <div>
-                    <label for="responsable_nombre">Nombre completo</label>
-                    <input id="responsable_nombre" name="responsable_nombre" required autocomplete="name">
-                </div>
-                <div>
-                    <label for="responsable_documento">Documento</label>
-                    <input id="responsable_documento" name="responsable_documento" required inputmode="numeric">
-                </div>
+                <div><label for="firmante_documento">Tu documento</label><input id="firmante_documento" name="firmante_documento" maxlength="30" required></div>
                 <div>
                     <label for="responsable_telefono">Telefono</label>
                     <input id="responsable_telefono" name="responsable_telefono" inputmode="tel">
@@ -40,27 +33,23 @@
                     <input type="email" id="responsable_correo" name="responsable_correo">
                 </div>
                 <div class="full">
-                    <label for="firmante_nombre">Nombre de quien firma</label>
+                    <label for="firmante_nombre">Tu nombre completo</label>
                     <input id="firmante_nombre" name="firmante_nombre" required>
                 </div>
             </div>
 
-            <h2>Mascotas</h2>
+            <h2>Mascotas</h2><p class="muted">Adjunta solo imagenes o soportes de tus mascotas; evita incluir personas o documentos de identidad.</p>
             <div id="mascotas" class="repeat">
                 <?= view('public/partials/pet_row', ['tiposMascota' => $catalogos['tiposMascota'], 'required' => true]) ?>
             </div>
             <div class="actions"><button class="btn btn-muted" type="button" data-add="mascotas">Agregar mascota</button></div>
 
-            <h2>Firma</h2>
-            <canvas id="signaturePad" class="signature"></canvas>
-            <input type="hidden" id="firma_imagen" name="firma_imagen" required>
-            <div class="actions"><button class="btn btn-muted" type="button" id="clearSignature">Limpiar firma</button></div>
+            <?= view('public/partials/privacy_acceptance', ['privacy' => $privacy, 'privacyNonce' => $privacyNonce]) ?>
 
             <button class="btn btn-primary submit" type="submit">Enviar censo de mascotas</button>
         </form>
     </main>
 
     <?= view('public/partials/repeater_script') ?>
-    <?= view('public/partials/signature_script') ?>
 </body>
 </html>

@@ -1,4 +1,5 @@
 <?php
+$simplified = ! empty($censo['privacidad_evidencia_hash']);
 $bool = static fn ($v) => $v === null || $v === '' ? '—' : ((int) $v === 1 ? 'Si' : 'No');
 $val  = static fn ($v) => ($v === null || $v === '') ? '—' : $v;
 $sx   = static fn ($v) => match ($v) {
@@ -89,7 +90,7 @@ $sx   = static fn ($v) => match ($v) {
     </tr>
     <tr>
         <td class="k">Direccion notificacion</td><td><?= esc($val($censo['direccion_notificacion'])) ?></td>
-        <td class="k">Celular arrendatario</td><td><?= esc($val($censo['arrendatario_telefono'] ?? null)) ?></td>
+        <?php if (! $simplified): ?><td class="k">Celular arrendatario</td><td><?= esc($val($censo['arrendatario_telefono'] ?? null)) ?></td><?php else: ?><td></td><td></td><?php endif; ?>
     </tr>
     <tr>
         <td class="k">Adultos / Menores</td><td><?= esc($val($censo['num_adultos'] ?? null)) ?> / <?= esc($val($censo['num_menores'] ?? null)) ?></td>
@@ -99,10 +100,12 @@ $sx   = static fn ($v) => match ($v) {
         <td class="k">Administrado por</td><td><?= esc($val($censo['administrado_por'])) ?></td>
         <td class="k">Correo de contacto</td><td><?= esc($val($censo['correo_contacto'])) ?></td>
     </tr>
+    <?php if (! $simplified): ?>
     <tr>
         <td class="k">Inmobiliaria</td><td><?= esc($val($censo['inmobiliaria_nombre'])) ?></td>
         <td class="k">Tel / Correo inmob.</td><td><?= esc($val($censo['inmobiliaria_telefono'])) ?> / <?= esc($val($censo['inmobiliaria_correo'])) ?></td>
     </tr>
+    <?php endif; ?>
 </table>
 
 <?php if (! empty($propietarios)): ?>
@@ -129,16 +132,17 @@ $sx   = static fn ($v) => match ($v) {
 $adultos = array_values(array_filter($residentes, static fn ($r) => (int) ($r['es_menor'] ?? 0) !== 1));
 $menores = array_values(array_filter($residentes, static fn ($r) => (int) ($r['es_menor'] ?? 0) === 1));
 ?>
-<h2>Adultos</h2>
+<h2><?= $simplified ? 'Persona que responde' : 'Adultos' ?></h2>
 <?php if ($adultos): ?>
 <table class="data">
-    <tr><th>Nombre</th><th>Documento</th><th>Sexo</th></tr>
+    <tr><th>Nombre</th><th>Documento</th><?php if (! $simplified): ?><th>Sexo</th><?php endif; ?></tr>
     <?php foreach ($adultos as $r): ?>
-    <tr><td><?= esc($val($r['nombre'])) ?></td><td><?= esc($val($r['documento'])) ?></td><td><?= esc($sx($r['sexo'] ?? null)) ?></td></tr>
+    <tr><td><?= esc($val($r['nombre'])) ?></td><td><?= esc($val($r['documento'])) ?></td><?php if (! $simplified): ?><td><?= esc($sx($r['sexo'] ?? null)) ?></td><?php endif; ?></tr>
     <?php endforeach; ?>
 </table>
 <?php else: ?><div class="empty">Sin registros.</div><?php endif; ?>
 
+<?php if (! $simplified): ?>
 <h2>Menores de edad</h2>
 <?php if ($menores): ?>
 <table class="data">
@@ -148,6 +152,8 @@ $menores = array_values(array_filter($residentes, static fn ($r) => (int) ($r['e
     <?php endforeach; ?>
 </table>
 <?php else: ?><div class="empty">Sin registros.</div><?php endif; ?>
+
+<?php endif; ?>
 
 <h2>Mascotas</h2>
 <?php if ($mascotas): ?>
@@ -195,13 +201,16 @@ $menores = array_values(array_filter($residentes, static fn ($r) => (int) ($r['e
 </table>
 <?php else: ?><div class="empty">Sin registros.</div><?php endif; ?>
 
+<?php if (! $simplified): ?>
 <h2>Condicion de discapacidad</h2>
 <div style="font-size:10px;"><?= esc($val($censo['discapacidad_descripcion'])) ?></div>
 
 <h2>Observaciones</h2>
 <div style="font-size:10px;"><?= esc($val($censo['observaciones'])) ?></div>
+<?php endif; ?>
 
-<h2>Firma de quien diligencia</h2>
+<div style="page-break-inside:avoid">
+<h2><?= empty($censo['privacidad_evidencia_hash']) ? 'Firma de quien diligencia' : 'Aceptacion de quien diligencia' ?></h2>
 <table width="100%"><tr>
     <td>
         <div class="firma-box">
@@ -214,6 +223,7 @@ $menores = array_values(array_filter($residentes, static fn ($r) => (int) ($r['e
         Fecha autorizacion: <?= esc($val($censo['fecha_autorizacion'])) ?>
     </td>
 </tr></table>
+</div>
 
 <div class="foot">
     Documento generado automaticamente por Censo APP — Cliente: <?= esc($cliente['nombre_tercero']) ?> ·
@@ -221,5 +231,6 @@ $menores = array_values(array_filter($residentes, static fn ($r) => (int) ($r['e
     <br>Desarrollado por Enterprisesst · empowered by Cycloid Talent SAS
 </div>
 
+<?= view('pdf/privacy_evidence', ['censo' => $censo]) ?>
 </body>
 </html>

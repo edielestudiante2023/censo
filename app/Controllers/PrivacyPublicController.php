@@ -309,7 +309,7 @@ class PrivacyPublicController extends BaseController
         }
         $type = (string) $this->request->getPost('tipo');
         $received = date('Y-m-d H:i:s');
-        $legalReceipt = PrivacyBusinessDays::legalReceipt($received, (string) ($context['config']['request_cutoff_time'] ?? '17:00'));
+        $legalReceipt = PrivacyBusinessDays::serverReceipt($received);
         $text = trim((string) $this->request->getPost('solicitud_texto'));
         if ($type === 'consulta' && $text === '') {
             $text = 'Consulta general sobre los datos personales del titular.';
@@ -323,8 +323,8 @@ class PrivacyPublicController extends BaseController
             'legitimacion_tipo' => $this->nullable('legitimacion_tipo'), 'solicitud_texto' => $text,
             'estado' => $type === 'consulta' ? 'recibida' : 'pendiente_identidad', 'identidad_estado' => 'pendiente', 'recibida_at' => $received,
             'fecha_ingreso_real' => $received, 'fecha_recepcion_legal' => $legalReceipt, 'acuse_at' => $received,
-            'completa_at' => $type === 'consulta' ? $received : null,
-            'vence_at' => $type === 'consulta' ? PrivacyRequestWorkflow::initialDeadline($type, $legalReceipt) : null,
+            'completa_at' => $received,
+            'vence_at' => PrivacyRequestWorkflow::initialDeadline($type, $legalReceipt),
         ];
         $data['acuse_hash'] = hash('sha256', json_encode([$data['radicado'], $received, $legalReceipt, $type], JSON_UNESCAPED_UNICODE));
         if (! $this->validateData($data, [
@@ -596,7 +596,7 @@ class PrivacyPublicController extends BaseController
         $html = '<p>Hola ' . esc($data['titular_nombre']) . ',</p><p>Tu solicitud fue recibida con radicado <strong>' . esc($data['radicado']) .
             '</strong>.</p><p>Ingreso real: ' . esc($data['fecha_ingreso_real']) . '. Fecha de recepcion para computo: ' . esc($data['fecha_recepcion_legal']) .
             '.</p><p>Clasificacion inicial: ' . esc($data['tipo']) . '. Validaremos identidad y legitimacion de forma proporcional. ' .
-            ($data['tipo'] === 'consulta' ? 'La fecha limite inicial es ' . esc($data['vence_at']) . '.' : 'El termino de fondo iniciara cuando el reclamo quede completo.') . '</p>';
+            ('La fecha limite inicial es ' . esc($data['vence_at']) . '. Si falta informacion indispensable se indicara expresamente; verificar la identidad no reinicia este plazo.') . '</p>';
         $this->sendTracked((int) $cliente['id'], $requestId, 'acuse_solicitud', $data['titular_email'], $subject, $html);
     }
 

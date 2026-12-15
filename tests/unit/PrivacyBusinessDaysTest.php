@@ -18,12 +18,24 @@ final class PrivacyBusinessDaysTest extends CIUnitTestCase
         $this->assertSame('2026-08-14', PrivacyBusinessDays::add($initial, 8));
     }
 
-    public function testUsesColombianHolidaysAndCutoff(): void
+    public function testPreservesReceiptDateRegardlessOfOfficeHours(): void
     {
         $this->assertFalse(PrivacyBusinessDays::isBusinessDay('2026-07-20'));
-        $this->assertSame('2026-07-21', PrivacyBusinessDays::legalReceipt('2026-07-20 10:00:00'));
-        $this->assertSame('2026-07-13', PrivacyBusinessDays::legalReceipt('2026-07-10 17:01:00'));
+        $this->assertSame('2026-07-20', PrivacyBusinessDays::legalReceipt('2026-07-20 10:00:00'));
+        $this->assertSame('2026-07-10', PrivacyBusinessDays::legalReceipt('2026-07-10 17:01:00'));
         $this->assertSame('2026-07-10', PrivacyBusinessDays::legalReceipt('2026-07-10 17:00:00'));
+    }
+
+    public function testServerReceiptUsesColombianDateAcrossMidnight(): void
+    {
+        $timezone = date_default_timezone_get();
+        try {
+            date_default_timezone_set('UTC');
+            $this->assertSame('2026-12-14', PrivacyBusinessDays::serverReceipt('2026-12-15 02:30:00'));
+            $this->assertSame('2026-12-15', PrivacyBusinessDays::serverReceipt('2026-12-15 05:00:00'));
+        } finally {
+            date_default_timezone_set($timezone);
+        }
     }
 
     public function testCountsElapsedBusinessDaysForIncidentEscalation(): void

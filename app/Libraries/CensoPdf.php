@@ -31,6 +31,9 @@ class CensoPdf
             return null;
         }
 
+        if (! empty($data['censo']['privacidad_evidencia_json']) && CensusPrivacy::verifiedEvidence($data['censo']) === null) {
+            throw new \RuntimeException('La evidencia del censo no supera la verificacion de integridad.');
+        }
         $html = view($view, $data);
 
         $options = new Options();

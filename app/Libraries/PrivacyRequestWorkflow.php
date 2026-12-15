@@ -38,4 +38,29 @@ final class PrivacyRequestWorkflow
     {
         return (new \DateTimeImmutable($requestedAt))->modify('+2 months')->format('Y-m-d H:i:s');
     }
+
+    public static function verificationState(array $request, string $now, ?string $completedAt = null): array
+    {
+        $corrected = ($request['estado'] ?? '') === 'subsanacion';
+        if ($corrected) {
+            $date = \DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', (string) $completedAt, new \DateTimeZone('America/Bogota'));
+            if (! $date || $date->format('Y-m-d\TH:i') !== $completedAt) {
+                throw new \InvalidArgumentException('Indica cuando se recibio la subsanacion completa.');
+            }
+            $receipt = $date->setTimezone(new \DateTimeZone(date_default_timezone_get()))->format('Y-m-d H:i:s');
+            if ($receipt < (string) $request['subsanacion_solicitada_at'] || $receipt > $now) {
+                throw new \InvalidArgumentException('La subsanacion debe estar entre el requerimiento y la fecha actual.');
+            }
+        } else {
+            $receipt = ($request['completa_at'] ?? null) ?: ($request['fecha_ingreso_real'] ?? $request['recibida_at']);
+        }
+        $deadline = self::initialDeadline($request['tipo'], PrivacyBusinessDays::serverReceipt($receipt));
+        // Reviewing identity must never extend a deadline already running (including legacy records).
+        if (! empty($request['vence_at']) && $request['vence_at'] < $deadline) {
+            $deadline = $request['vence_at'];
+        }
+        return ['estado' => 'recibida', 'identidad_estado' => 'verificada', 'identidad_verificada_at' => $now,
+            'completa_at' => $receipt, 'subsanada_at' => $corrected ? $receipt : ($request['subsanada_at'] ?? null),
+            'vence_at' => $deadline];
+    }
 }

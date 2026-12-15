@@ -22,19 +22,21 @@ final class PrivacyBusinessDays
     public static function legalReceipt(string $timestamp, string $cutoff = '17:00'): string
     {
         $received = new \DateTimeImmutable($timestamp, new \DateTimeZone('America/Bogota'));
-        $date = $received->setTime(0, 0);
-        if (! self::isBusinessDay($date) || $received->format('H:i') > $cutoff) {
-            do {
-                $date = $date->modify('+1 day');
-            } while (! self::isBusinessDay($date));
-        }
-        return $date->format('Y-m-d');
+        // Receipt is a fact, not an office-hours setting. add() skips nonbusiness days.
+        // Keep the second argument for compatibility with saved configurations.
+        return $received->setTimezone(new \DateTimeZone('America/Bogota'))->format('Y-m-d');
     }
 
     public static function isBusinessDay(\DateTimeInterface|string $date): bool
     {
         $value = is_string($date) ? new \DateTimeImmutable($date) : \DateTimeImmutable::createFromInterface($date);
         return (int) $value->format('N') < 6 && ! in_array($value->format('Y-m-d'), self::holidaysForYear((int) $value->format('Y')), true);
+    }
+
+    public static function serverReceipt(string $timestamp): string
+    {
+        return (new \DateTimeImmutable($timestamp, new \DateTimeZone(date_default_timezone_get())))
+            ->setTimezone(new \DateTimeZone('America/Bogota'))->format('Y-m-d');
     }
 
     public static function elapsed(string $start, string $end): int
