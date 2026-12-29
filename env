@@ -81,5 +81,5 @@ privacy.encVersion = 1
 #--------------------------------------------------------------------
 
 # openai.apiKey =
-# openai.model = gpt-4o-mini
+# openai.model = gpt-6-luna
 # sendgrid.webhookToken =

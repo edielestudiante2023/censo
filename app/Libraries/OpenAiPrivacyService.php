@@ -4,6 +4,17 @@ namespace App\Libraries;
 
 final class OpenAiPrivacyService
 {
+    /** gpt-4o y gpt-4o-mini se apagan el 14/01/2027; OpenAI indica gpt-6-luna. */
+    public const MODELO = 'gpt-6-luna';
+
+    /** Usa el modelo del .env, salvo que esté vacío o sea uno retirado (gpt-3 o gpt-4). */
+    public static function resolverModelo(mixed $configurado): string
+    {
+        $modelo = is_string($configurado) ? trim($configurado) : '';
+
+        return $modelo === '' || preg_match('/^gpt-[34]/i', $modelo) ? self::MODELO : $modelo;
+    }
+
     public function configured(): bool
     {
         return trim((string) env('openai.apiKey')) !== '';
@@ -56,7 +67,8 @@ final class OpenAiPrivacyService
         ];
 
         $payload = [
-            'model' => env('openai.model') ?: 'gpt-4o-mini',
+            'model' => self::resolverModelo(env('openai.model')),
+            'reasoning' => ['effort' => 'low'],
             'instructions' => 'Actua como revisor de calidad de un inventario colombiano de proteccion de datos. No emitas una aprobacion legal ni inventes hechos. Identifica vacios, contradicciones, finalidades demasiado amplias y riesgos de minimizacion, retencion, seguridad, datos sensibles y menores. Trabaja solo con la informacion suministrada.',
             'input' => json_encode($input, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             'text' => ['format' => ['type' => 'json_schema', 'name' => 'revision_inventario', 'strict' => true, 'schema' => $schema]],

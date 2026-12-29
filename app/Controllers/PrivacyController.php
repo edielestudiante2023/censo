@@ -1227,7 +1227,7 @@ class PrivacyController extends BaseController
             return redirect()->back()->with('success', 'Revision de IA completada y almacenada para evaluacion humana.');
         } catch (\Throwable $e) {
             $db->table('dp_ai_runs')->insert($this->vault()->encryptRow('dp_ai_runs', ['cliente_id' => $cliente['id'], 'usuario_id' => session()->get('user_id'),
-                'tipo' => 'revision_inventario', 'modelo' => env('openai.model') ?: 'gpt-4o-mini', 'prompt_version' => '1.0',
+                'tipo' => 'revision_inventario', 'modelo' => OpenAiPrivacyService::resolverModelo(env('openai.model')), 'prompt_version' => '1.0',
                 'entrada_hash' => hash('sha256', json_encode($bases)), 'estado' => 'fallida', 'error' => $e->getMessage(), 'created_at' => date('Y-m-d H:i:s')]));
             if (str_starts_with($e->getMessage(), 'FILTRO_IDENTIDAD:')) {
                 $now = date('Y-m-d H:i:s');
